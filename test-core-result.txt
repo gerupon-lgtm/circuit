@@ -1,0 +1,23 @@
+PASS Fig.3 approximate anchor fit and official 1N4148 max
+PASS KCL residual, odd symmetry, monotonicity, passive output
+PASS R increases clipping for physical model, no change for ideal model
+PASS LUT matches numerical solver
+PASS model parameter boundaries and current conservation
+PASS WAV roundtrip float stereo, original rate and samples
+PASS WAV PCM16 clip and quantization
+PASS reject malformed and NaN input
+PASS FFT and harmonic amplitudes of known sine + H3
+PASS offline rendering: length, finite, input preserved, different models
+PASS symmetrical clipping creates odd harmonics, negligible even harmonics
+THD H2-H10 %: [ '0.0000', '36.7809', '32.3637' ]
+Peak, RMS: [
+  { peak: 0.800000011920929, rms: 0.5619017381559563 },
+  { peak: 0.706706702709198, rms: 0.6646424374771688 },
+  { peak: 0.6057053804397583, rms: 0.5518177958038467 }
+]
+B current peak mA 0.5487580805700906
+PASS 1x / 4x / 8x lengths and no nonfinite
+  Alias relative to 7 kHz fundamental (dBc): -15.82 -59.51
+PASS 4x suppresses 13 kHz alias from 7 kHz input
+PASS silence remains zero
+14 tests passed

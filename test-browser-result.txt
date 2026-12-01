@@ -1,0 +1,12 @@
+PASS initial demo, plots, harmonic table
+PASS playback, A/B selection, pause and stop (Web Audio API, headless)
+PASS changed parameters, stale export prevented, reprocess
+PASS PCM16 stereo import, channel selection, frequency analysis
+PASS float32/PCM16 download and analysis JSON
+PASS feedback OD preset and gain display
+PASS supply mode, 30 V comparison, NE5532 range warning
+PASS pinned A, diode and op amp swaps, preserved reference THD
+PASS LED fuzz and safe common output attenuation
+PASS mixed 2+1 strings, A pin, open branch, 4-part limit and report
+PASS mobile-width layout: no horizontal overflow
+PASS no browser JS errors

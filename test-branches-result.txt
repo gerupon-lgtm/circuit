@@ -1,0 +1,13 @@
+PASS same model as v0.2.1, all three parts and signs
+PASS forward series voltage equals sum at common current, reverse branch monotone
+PASS mixed fixed thresholds and open branches
+PASS mixed KCL residual, signed LUT, monotonicity and polarity reversal
+PASS asymmetric feedback equation for both signs and stateful DC settling
+PASS max 4, validation and independent parameter edits
+H2/H1 mixed 0.05844622570372899
+PASS even harmonics emerge, old symmetric result preserved
+PASS passive finite stereo/mono and clipping policy
+PASS feedback finite stereo/mono and clipping policy
+PASS post finite stereo/mono and clipping policy
+PASS amp finite stereo/mono and clipping policy
+11 branch tests passed

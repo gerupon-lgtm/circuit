@@ -1,0 +1,19 @@
+PASS manufacturer-derived diode presets and physical monotonicity
+PASS feedback DC KCL for all diode types
+PASS linear finite gain and rail
+PASS 9V midpoint, voltage sweep, dual comparison and rating warnings
+PASS feedback resistor changes gain and shape
+PASS LED, Si and Ge provide distinct clipping
+PASS op amp rate limit and rail enforcement
+clean THD % 0.000 amp peak V 0.160
+od THD % 2.722 amp peak V 0.418
+dist THD % 35.125 amp peak V 2.500
+fuzz THD % 42.748 amp peak V 2.500
+sat THD % 42.195 amp peak V 2.500
+PASS preset distortion progression
+PASS no-diode A and B identical
+PASS op amp swap produces different output at high gain/frequency
+PASS stateful 1x stereo across block boundaries
+PASS stateful 4x stereo across block boundaries
+PASS stateful 8x stereo across block boundaries
+13 extended tests passed
