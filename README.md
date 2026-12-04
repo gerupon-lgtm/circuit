@@ -1,6 +1,6 @@
-# Diode Circuit Lab v0.9.0
+# Diode Circuit Lab v0.9.1
 
-2026-12-05 / キャッシュ識別 20261205-090
+2026-12-05 / キャッシュ識別 20261205-091
 
 既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。公開版はホーム画面に追加でき、初回の準備が済むとオフラインで動作します。
 
@@ -82,7 +82,7 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 
 ## GitHub Pages
 
-リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://circuit.sikumilab.com/?v=0.9.0 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。公開時は生成済みHTML、sw.js、マニフェスト、アイコンを一緒に配信します。
+リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://circuit.sikumilab.com/?v=0.9.1 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。公開時は生成済みHTML、sw.js、マニフェスト、アイコンを一緒に配信します。
 
 ## 0.4.0 変更点 — 前段・後段RCトーン回路
 
@@ -140,3 +140,7 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 - Androidはブラウザのメニュー、iPhoneはSafariの共有メニューからホーム画面に追加できます。「使い方」にオフライン起動可能と表示された後は、通信を切っても試聴・回路編集できます。読み込んだWAVや編集中の設定はセッション内のみです。
 - 起動時・再表示時・通信復帰時に新版を確認します。ヘッダの版番号からも確認できます。「更新あり」が表示されたら、操作を終えてから「新版に切り替える」を押します。更新後の起動には検証済みのHTMLを使います。オフライン用のファイル一式を取得できない場合は以前の版を保持します。
 - 配信ごとにテンプレートの app-version・cache-version・画面の版番号とDSPの VERSION を更新し、`python build.py` を実行します。ビルドはサービスワーカーの版とマニフェスト／アイコンの識別子を同期します。`node test-pwa.js` はlocalhostの実サーバーとChromiumでインストール要件、オフライン起動、更新前後の操作を検証します。
+
+## 0.9.1 — 電源電圧の切り替え
+
+PLAYでオペアンプの仕様範囲外の電源電圧を選ぶと、画面上部に注意文を3秒間表示します。通常時の筐体の高さを保ち、表示中もツマミやフットスイッチを操作できます。

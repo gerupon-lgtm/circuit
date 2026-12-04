@@ -50,6 +50,7 @@ const core = require('./core.js');
   assert.equal(await field('playSupply').inputValue(),'9');
   assert.equal(await field('pedalPower').innerText(),'DC 9 V');
   const checkPhoneFrame=async()=>{
+   const positions=[];
    for(const [width,height] of [[320,480],[320,568],[360,540],[375,600],[390,700],[412,790],[430,932],[568,320],[640,280],[667,375],[844,390],[915,412]]){
     await page.setViewportSize({width,height});
     await page.evaluate(()=>window.scrollTo(0,0));
@@ -57,18 +58,20 @@ const core = require('./core.js');
      const rect=s=>document.querySelector(s).getBoundingClientRect();
      const pedal=rect('.pedal-body'),header=rect('header'),dock=rect('#dock');
      const controls=['#preset','#playSupply','#dialDrive','#pedalStomp','#pedalCircuit'];
-     if(!document.querySelector('#playSupplyNote').hidden)controls.push('#playSupplyNote');
      if(!document.querySelector('#bandSelect').closest('label').hidden)controls.push('#bandSelect');
      const inside=controls.every(id=>{const r=rect(id);return r.width>0 && r.top>=pedal.top &&
       r.bottom<=pedal.bottom+1 && r.left>=pedal.left && r.right<=pedal.right+1;});
      return {fits:header.top>=0 && header.bottom<=pedal.top && pedal.bottom<=dock.top &&
-      inside && document.documentElement.scrollWidth<=innerWidth,pedalBottom:pedal.bottom,dockTop:dock.top};
+      inside && document.documentElement.scrollWidth<=innerWidth,pedalBottom:pedal.bottom,dockTop:dock.top,
+       positions:[rect('#playSupply').y,rect('#dialDrive').y,rect('#pedalStomp').y,pedal.bottom,rect('.pedal-side').y]};
     });
+    positions.push(box.positions);
     assert(box.fits,'PLAY screen '+width+'×'+height+' '+JSON.stringify(box));
    }
    await page.setViewportSize({width:411,height:900});
+   return positions;
   };
-  await checkPhoneFrame();
+  const single9V=await checkPhoneFrame();
   for(const width of [320,360,375,390,411,844,1280]){
    await page.setViewportSize({width,height:800});
    const fits=await page.evaluate(()=>{
@@ -93,11 +96,22 @@ const core = require('./core.js');
   await field('dockSample').click();await page.locator('[data-sample="sine"]').click();await ready();
   await field('playSupply').selectOption('5');await ready();
   assert.match(await field('playSupplyNote').innerText(),/NJM4558.*8〜36 V/);
-  assert(await field('playSupplyNote').isVisible());
+  const notice=field('playSupplyNote');
+  assert(await notice.isVisible());
+  assert(await notice.evaluate(el=>{
+   const r=el.getBoundingClientRect(),target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+   return Boolean(target)&&!el.parentElement.contains(target);
+  }),'advisory should allow touches through');
+  assert.deepEqual(await checkPhoneFrame(),single9V,'9 V to 5 V must keep all PLAY controls in place');
   assert.equal(await field('pedalPower').innerText(),'DC 5 V');
   assert.equal(await field('supply').inputValue(),'5');
+  await notice.waitFor({state:'hidden',timeout:5000});
+  assert.equal(await field('playSupply').inputValue(),'5');
+  assert.deepEqual(await checkPhoneFrame(),single9V,'automatic dismissal must preserve the layout');
   await field('playSupply').selectOption('18');await ready();
-  assert(!(await field('playSupplyNote').isVisible()));
+  assert(!(await notice.isVisible()));
+  assert.equal(await field('playSupply').getAttribute('aria-describedby'),null);
+  assert.deepEqual(await checkPhoneFrame(),single9V,'dismissing the warning must preserve the layout');
   for(const [name,settings] of Object.entries(core.PRESETS)){
    await field('preset').selectOption(name);await ready();
    assert.equal(await field('topology').inputValue(),settings.topology);
@@ -155,9 +169,13 @@ const core = require('./core.js');
   await field('viewPedal').click();await ready();await field('bandSelect').selectOption('1');
   assert.equal(await field('topology').inputValue(),'feedback');
   await field('preset').selectOption('clean');await ready();
-  await field('playSupply').selectOption('5');await ready();
-  await checkPhoneFrame();
+  const multi9V=await checkPhoneFrame();
+  await field('playSupply').selectOption('5');
+  assert(await notice.isVisible(),'a new 5 V selection should show the advisory again');
+  await ready();
+  assert.deepEqual(await checkPhoneFrame(),multi9V,'three-band warning must preserve the layout');
   await field('playSupply').selectOption('12');await ready();
+  assert(!(await notice.isVisible()));
   await field('bandSelect').selectOption('2');assert.equal(await field('topology').inputValue(),'post');
   assert.equal(await field('playSupply').inputValue(),'9');
   await field('bandSelect').selectOption('1');assert.equal(await field('playSupply').inputValue(),'12');

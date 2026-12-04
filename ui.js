@@ -24,6 +24,19 @@ $('preset').onchange=()=>{applyValues(C.PRESETS[$('preset').value]);circuitChoic
 $('topology').onchange=circuitChoiceChanged;
 // Values in the editor are total rail-to-rail voltages.
 function voltageLabel(total,dual){return (dual?'±'+total/2:total)+' V';}
+let lastSupplyNotice='',supplyNoticeTimer;
+function updateSupplyNotice(message){
+ if(message===lastSupplyNotice)return;
+ lastSupplyNotice=message;
+ clearTimeout(supplyNoticeTimer);
+ const note=$('playSupplyNote'),select=$('playSupply');
+ note.textContent=message;
+ note.hidden=!message;
+ if(message){
+  select.setAttribute('aria-describedby',note.id);
+  supplyNoticeTimer=setTimeout(()=>{note.hidden=true;},3000);
+ }else select.removeAttribute('aria-describedby');
+}
 function syncPlaySupply(){
  const select=$('playSupply'),total=$('supply').valueAsNumber,dual=$('supplyMode').value==='dual';
  const passive=$('topology').value==='passive',headroom=$('headroom').valueAsNumber;
@@ -50,10 +63,9 @@ function syncPlaySupply(){
  }
  select.value=passive?'':String(total);
  select.disabled=busy||passive;
- const op=C.OPAMPS[$('opamp').value],note=$('playSupplyNote');
- const outOfSpec=!passive&&Number.isFinite(total)&&(total<2*op.min||total>2*op.max);
- note.hidden=!outOfSpec;
- if(outOfSpec)note.textContent=op.name+'の電源仕様（総電圧 '+2*op.min+'〜'+2*op.max+' V）の範囲外です。音は近似計算です。';
+ const op=C.OPAMPS[$('opamp').value];
+ const outOfSpec=pedalView&&!passive&&Number.isFinite(total)&&(total<2*op.min||total>2*op.max);
+ updateSupplyNotice(outOfSpec?voltageLabel(total,dual)+' は '+op.name+' の電源仕様（総電圧 '+2*op.min+'〜'+2*op.max+' V）の範囲外です。音は近似計算です。':'');
  $('pedalPower').textContent=passive?'電源不要':(Number.isFinite(total)?'DC '+voltageLabel(total,dual):'—');
 }
 $('playSupply').onchange=()=>{
