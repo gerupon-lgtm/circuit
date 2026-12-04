@@ -1,8 +1,8 @@
-# Diode Circuit Lab v0.4.0
+# Diode Circuit Lab v0.5.0
 
-2026-12-04 / キャッシュ識別 20261204-040
+2026-12-04 / キャッシュ識別 20261204-050
 
-既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.4.0` を更新し、サーバー側Cache-Controlも設定する。
+既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.5.0` を更新し、サーバー側Cache-Controlも設定する。
 
 ## 使い方
 
@@ -82,7 +82,7 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 
 ## GitHub Pages
 
-リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://gerupon-lgtm.github.io/circuit/?v=0.4.0 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
+リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://gerupon-lgtm.github.io/circuit/?v=0.5.0 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
 
 ## 0.4.0 変更点 — 前段・後段RCトーン回路
 
@@ -91,3 +91,10 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 - コンデンサ交換前のBをAに固定し、B側の容量だけ変更して波形・倍音・聴感・WAVを比較できる。JSONの preTone/preR/preC/postTone/postR/postC に設定を記録。静的入出力特性はRC段を除いた回路の特性。原音は未処理入力。
 - RCは理想的に分離した1次回路。歪み回路との負荷相互作用、帰還抵抗に並列のコンデンサ、能動トーン、トーンスタック、コンデンサの材質・ESR・容量誤差は今後の検証対象。実機での聴感・SPICE比較は未検証。
 - 既存数値テスト38項目および追加RC数値10項目、追加Chromiumブラウザ検証5項目通過。既存ブラウザ全回帰は別途確認。 
+
+## 0.5.0 — 帰還コンデンサ、3帯域、演奏サンプル
+- Cf (pF): Rfと並列。Cg (nF): Rgと直列。0で未接続（Cgは直結）。非反転回路で使用。ダイオード、Cf、Cg、有限利得オペアンプを各内部サンプルで後退Euler法により同時に解く。電源・スルーレート制約、近似モデルの既存制約を維持。小信号の折点は 1/(2πRfCf)、1/(2πRgCg)。CgありのDC増幅は1倍に近づく。回路図はCf/Cgを省略。
+- 3帯域は補完型1次分割。L=LP_low(x), M=LP_high(x)-LP_low(x), H=x-LP_high(x)。境界は緩やかに重なる。各帯域で既存の回路編集欄（抵抗、ダイオード、オペアンプ、電源、トーン、Cf/Cg、入力換算等）を独立保存。各帯域のV/FS換算後のデジタル信号をレベル・極性・整数サンプル遅延で合成。アナログ合成ノードの負荷は未モデル化。バイパス、ミュート、出力の帯域再制限を選択可。再制限も緩やかなフィルターであり完全な帯域制限ではない。A固定には帯域別設定を含む。静的入出力曲線は3帯域時非表示、FFT等は合成出力。初期は従来単一回路。
+- 検証音にクラビネット風のオリジナル合成フレーズを追加。約4.9秒、同音の弱中弱中強強、リフ、3音和音。弦の倍音、ピックアップ位置を模した倍音重み、強さに応じた振幅・高域・立上がり・減衰を設定。基準音と強弱0〜100%を変更できる。全体ピークのみ換算、個々の音は正規化しない。初期の正弦波、弦の減衰音、WAV読込を維持。実機クラビネット録音・厳密な音色再現ではない。JSONに演奏イベントと強弱を保存。複数音のFFTは指定周波数成分比であり厳密なTHDではない。
+- 検証: 旧数値38項目、帰還/3帯域9項目、サンプル3項目通過。Chromium追加6項目通過。全帯域バイパスの再構成最大誤差約1.12e-8 FS（テスト信号）。サンプルの同音弱強RMS差約19.90dB、強弱0%で等しい。実機聴感・Android・SPICEとの比較未実施。2SC1815の前段増幅、TS9/BD-2の回路全体の再現は今後の検証対象。
+- 再現: node test-core.js; node test-amp.js; node test-branches.js; node test-advanced.js; node test-sample.js; python test-browser.py; python test-browser-new.py。

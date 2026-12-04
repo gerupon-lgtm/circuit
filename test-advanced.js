@@ -1,0 +1,15 @@
+const C=require('./core'),assert=require('node:assert/strict');
+const rate=48000,part=C.part(),base={...C.DEFAULTS,topology:'amp',os:1,drive:0,vfs:.1,rg:4700,rf:47000,branches:{pos:[part],neg:[part]}};
+const signal=(hz,amp=.01,n=4800)=>Float32Array.from({length:n},(_,i)=>amp*Math.sin(2*Math.PI*hz*i/rate));
+function gain(p,hz){const s=C.circuit(p,true).stepper(rate),x=signal(hz,.001,24000),y=Float32Array.from(x,v=>s.step(v));return C.stats([y.slice(12000)]).rms/C.stats([x.slice(12000)]).rms;}
+(async()=>{
+const lo=gain({...base,cfPF:4700},100),hi=gain({...base,cfPF:4700},5000);assert(lo>9&&hi<3);console.log('PASS Cf reduces high-frequency gain',lo,hi);
+const low=gain({...base,cgNF:47},100),mid=gain({...base,cgNF:47},2500);assert(low<3&&mid>9);console.log('PASS Cg reduces low-frequency gain',low,mid);
+const both={...base,cfPF:4700,cgNF:47,topology:'feedback'};const st=C.circuit(both,true).stepper(rate*4),hard=C.circuit(both,false).stepper(rate*4);let diff=0;for(let i=0;i<9600;i++){const x=.2*Math.sin(2*Math.PI*1000*i/(rate*4)),a=st.step(x),b=hard.step(x);assert(Number.isFinite(a)&&Math.abs(a)<=2.500001);diff+=Math.abs(a-b);}assert(diff>0.01);console.log('PASS reactive diode models differ, finite within rail');
+const q={...base,cgNF:47};assert(Math.abs(C.circuit(q,true).dc(.1)-.1)<2e-6);console.log('PASS capacitor DC gain tends to unity');
+const input=[signal(440,.3),signal(1200,.2)],ss=C.splitBands(input,250,2000,rate);let err=0;for(let c=0;c<2;c++)for(let i=0;i<input[c].length;i++)err=Math.max(err,Math.abs(ss[0][c][i]+ss[1][c][i]+ss[2][c][i]-input[c][i]));assert(err<1e-7);console.log('PASS complementary crossover reconstruction',err);
+const band={...base,mixDb:0,delayMs:0,bypass:true,mute:false,invert:false,limit:false};const project={...base,splitLo:250,splitHi:2000,bands:[{...band},{...band},{...band}]};let r=await C.processAudio(input,project,()=>{},()=>Promise.resolve(),rate);assert(r.B.every((a,c)=>a.every((v,i)=>Math.abs(v-input[c][i])<1e-7)));assert(r.bandMetrics.length===3);console.log('PASS bypassed three-band reconstruction, stereo');
+let changed={...project,bands:[{...band,mute:true},{...band,bypass:false,topology:'feedback',rf:220000,cfPF:1000,cgNF:47,branches:{pos:[C.part('ge')],neg:[C.part('red')]}},{...band,mute:true}]};r=await C.processAudio(input,changed,()=>{},()=>Promise.resolve(),rate);assert(r.B[0].every(Number.isFinite));assert(r.B[0].some((v,i)=>Math.abs(v-r.A[0][i])>1e-5));console.log('PASS independent asymmetric reactive middle band');
+const z={...project,bands:[{...band,invert:true,delayMs:1,limit:true},{...band,mute:true},{...band,mute:true}]};r=await C.processAudio(input,z,()=>{},()=>Promise.resolve(),rate);assert(r.B[0].slice(0,48).every(x=>x===0));assert(r.B[0].some(x=>x<0));assert(r.bandMetrics[0].delaySamples===48);console.log('PASS limit, polarity and delay');
+assert.throws(()=>C.validateBands({...project,splitHi:rate},rate));assert.throws(()=>C.validate({...base,cfPF:-1}));console.log('PASS invalid crossover/capacitance rejected');
+})();
