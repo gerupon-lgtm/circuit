@@ -1,8 +1,8 @@
-# Diode Circuit Lab v0.6.0
+# Diode Circuit Lab v0.6.1
 
-2026-12-04 / キャッシュ識別 20261204-060
+2026-12-05 / キャッシュ識別 20261204-061
 
-既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.6.0` を更新し、サーバー側Cache-Controlも設定する。
+既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.6.1` を更新し、サーバー側Cache-Controlも設定する。
 
 ## 使い方
 
@@ -82,7 +82,7 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 
 ## GitHub Pages
 
-リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://gerupon-lgtm.github.io/circuit/?v=0.6.0 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
+リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://gerupon-lgtm.github.io/circuit/?v=0.6.1 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
 
 ## 0.4.0 変更点 — 前段・後段RCトーン回路
 
@@ -107,3 +107,7 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 - 23秒のクラビネット風合成検証音源を追加。従来の短い音源も選択可。再生中にLEVELを変更可能。DRIVE/TONEはオフライン再計算後、再生位置を維持して差し替える（真のリアルタイム回路計算ではない）。
 - 近似方程式の逆解計算を高速化。数値検証、従来ブラウザ回帰、新規ペダル操作・3帯域回帰を実施。実機回路との一致・実端末での聴感は未検証。
 - 検証: `node test-pedal-core.js` / `node test-inverse.js` / `python test-pedal.py`。
+
+## 0.6.1 — スマートフォン表示修正
+- PLAY/BUILD の入力欄、ラベル、選択肢、見出しの折り返しを見直し。2列の入力欄は下端を揃え、長い選択欄は全幅にし、狭い画面では1列に変更。TONE容量と最大抵抗のラベルを短縮。回路計算と操作ロジックは版数以外変更なし。
+- Chromiumで320/360/375/411/768/1024/1280pxのPLAY/BUILDを確認。ページ横方向のはみ出し・表示中の入力欄のはみ出しなし、2列のペダルTONE入力欄の下端一致、JavaScriptエラーなし。ブラウザにはHTML内容を読み込ませて検証。実機の表示は未確認。
