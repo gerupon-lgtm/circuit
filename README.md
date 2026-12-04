@@ -1,8 +1,8 @@
-# Diode Circuit Lab v0.8.0
+# Diode Circuit Lab v0.8.1
 
-2026-12-05 / キャッシュ識別 20261205-080
+2026-12-05 / キャッシュ識別 20261205-081
 
-既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.8.0` を更新し、サーバー側Cache-Controlも設定する。
+既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.8.1` を更新し、サーバー側Cache-Controlも設定する。
 
 ## 使い方
 
@@ -82,7 +82,7 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 
 ## GitHub Pages
 
-リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://circuit.sikumilab.com/?v=0.8.0 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
+リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://circuit.sikumilab.com/?v=0.8.1 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
 
 ## 0.4.0 変更点 — 前段・後段RCトーン回路
 
@@ -123,3 +123,8 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 
 - DRIVE・TONE操作中は元の音を再生しながら次の回路を計算。準備できたら同じサンプル位置で120 msの線形クロスフェードを行う。連続操作は最新のツマミ位置をまとめて計算する。LEVELは試聴ゲインで滑らかに追従する。保存用WAVは確定した回路の計算結果を使う。
 - BUILDの概要は信号経路を示すブロック図。単一／3帯域、帰還内／増幅後のダイオード、抵抗・コンデンサ、電源、合成を編集中の値で表示する。枠を押すと、その帯域・部品の編集欄を開く。「回路全体に戻る」で変更後の構成を確認し、「音更新」で音声へ反映する。
+
+## 0.8.1 — PLAYの回路方式選択とBUILDの編集操作
+
+- PLAYのツマミ上で回路方式とプリセットを選べます。3帯域では選択中の帯域に適用します。再生中は同じ位置で新しい音に切り替わります。
+- BUILDの部品編集は、枠の外をクリックまたはタップしても閉じられます。変更した値は回路に残り、「音更新」で試聴に反映されます。

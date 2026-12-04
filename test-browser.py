@@ -9,7 +9,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errs.append(str(e)))
     # Container browser blocks file:// and localhost navigation; inject exact artifact bytes.
     page.goto('about:blank#bench-all');page.set_content((root/'index.html').read_text());page.wait_for_function("document.querySelector('#status').textContent.startsWith('処理完了')",timeout=60000)
-    assert 'v0.8.0' in page.title(); assert '36.78%' in page.locator('#thd').inner_text(); assert page.locator('#harmTable tr').count()==10
+    assert 'v0.8.1' in page.title(); assert '36.78%' in page.locator('#thd').inner_text(); assert page.locator('#harmTable tr').count()==10
     print('PASS initial demo, plots, harmonic table')
     page.screenshot(path=str(root/'desktop-preview.png'),full_page=True)
     page.locator('#play').click();page.wait_for_timeout(350); page.locator('[data-mode="B"]').click();page.wait_for_timeout(200)
@@ -33,7 +33,7 @@ with sync_playwright() as p:
         with wave.open(str(d.value.path()),'rb') as w:assert (w.getnchannels(),w.getframerate(),w.getnframes(),w.getsampwidth())==(2,44100,44100,2)
         with page.expect_download() as d:page.locator('#saveReport').click()
         import json
-        report=json.loads(Path(d.value.path()).read_text()); assert report['version']=='0.8.0' and report['source']['rate']==44100 and report['params']['r']==1000 and report['analysis']['f0']==660
+        report=json.loads(Path(d.value.path()).read_text()); assert report['version']=='0.8.1' and report['source']['rate']==44100 and report['params']['r']==1000 and report['analysis']['f0']==660
         print('PASS float32/PCM16 download and analysis JSON')
     page.locator('#kind').select_option('sine');page.locator('#demo').click();page.wait_for_function("document.querySelector('#status').textContent.startsWith('処理完了')",timeout=60000)
     page.locator('#preset').select_option('od');assert page.locator('#topology').input_value()=='feedback';assert page.locator('#rf').input_value()=='22000';page.locator('#run').click();page.wait_for_function("document.querySelector('#status').textContent.startsWith('処理完了')",timeout=60000)
