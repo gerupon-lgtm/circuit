@@ -12,21 +12,26 @@ async function test() {
   ]);
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const release = /name="cache-version" content="([^"]+)"/.exec(html)[1];
-  let offline = false, update = false;
+  let offline = false, update = false, missingIcon = false, stalePage = false;
   const server = http.createServer((req, res) => {
     if (offline) return req.socket.destroy();
     const file = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html';
     if (!files.has(file)) return res.writeHead(404).end();
+    if (missingIcon && file === 'icon-512.png') return res.writeHead(503).end();
     let body = fs.readFileSync(path.join(__dirname, file));
-    if (update && !file.endsWith('.png')) body = body.toString().replaceAll(release, release+'-next');
+    if (update && !file.endsWith('.png') && !(stalePage && file === 'index.html')){
+      body = body.toString().replaceAll(release, release+'-next');
+    }
     res.writeHead(200, {'Content-Type': files.get(file), 'Cache-Control': 'no-store'}).end(body);
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = 'http://127.0.0.1:' + server.address().port;
-  let browser;
+  let context;
   try {
-    browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined});
-    const context = await browser.newContext({viewport:{width:390,height:700},isMobile:true,hasTouch:true});
+    context = await chromium.launchPersistentContext('',{
+      executablePath:process.env.CHROMIUM_PATH || undefined,
+      viewport:{width:390,height:700},isMobile:true,hasTouch:true
+    });
     const page = await context.newPage();
     const current = p => p.locator('meta[name="cache-version"]').getAttribute('content');
     await page.goto(url);
@@ -60,7 +65,13 @@ async function test() {
     await launch.close();
     console.log('PASS offline launch, generated audio and BUILD editing');
 
-    offline = false; update = true;
+    offline = false; update = true; missingIcon = true;
+    await page.locator('#appVersion').click();
+    await page.getByText(/更新を確認できませんでした/).waitFor();
+    assert(!(await page.locator('#applyUpdate').isVisible()));
+    assert(await page.evaluate(async r=>(await caches.keys()).some(k=>k.endsWith(':'+r)),release));
+    await page.locator('#updateDialog button').first().click();
+    missingIcon = false;
     await page.locator('#appVersion').click();
     await page.locator('#applyUpdate').waitFor({state:'visible'});
     await page.waitForFunction(async r => (await caches.keys()).some(k=>k.endsWith(r+'-next')) &&
@@ -74,13 +85,16 @@ async function test() {
     await page.locator('#applyUpdate').click();
     await page.waitForURL('**/?v='+release+'-next');
     assert.equal(await current(page),release+'-next');
+    stalePage = true;
+    await page.goto(url+'/?v=old-bookmark');
+    assert.equal(await current(page),release+'-next');
     offline = true;
     await page.goto(url+'/index.html?view=bench');
     assert.equal(await current(page),release+'-next');
     assert(await page.locator('#buildOverview').isVisible());
     console.log('PASS release update, open session preserved and new offline copy');
   } finally {
-    if (browser) await browser.close();
+    if (context) await context.close();
     await new Promise(resolve => server.close(resolve));
   }
 }
