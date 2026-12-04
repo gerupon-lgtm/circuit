@@ -1,6 +1,6 @@
-/* Diode Circuit Lab v0.6.1 | independent offline DSP */
+/* Diode Circuit Lab v0.7.0 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.6.1', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.7.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validate(p){validateTone(p);validateFeedback(p);for(const [k,lo,hi] of [['r',10,1000000],['vf',.05,4],['isNa',1e-20,100000],['n',1,6],['rs',0,1000],['vfs',.1,5],['drive',-24,24]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi} の範囲を指定してください`);if(p.branches)validateBranches(p.branches);if(![1,4,8].includes(p.os))throw Error('oversampling');if(p.topology&&p.topology!=='passive'){if(!['feedback','post','amp'].includes(p.topology))throw Error('回路形式');for(const [k,lo,hi] of [['rg',100,1000000],['rf',100,10000000],['supply',2.5,18],['headroom',.1,5],['gbw',.1,30],['slew',.05,30],['a0db',60,140]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi}`);if(p.headroom>=p.supply)throw Error('出力余裕は総電源電圧の半分未満にしてください');}return p;}
@@ -87,7 +87,33 @@ function parseWav(buffer){const d=new DataView(buffer),str=(o,n)=>String.fromCha
  if(!fmt||!data)throw Error('fmt/dataがありません');const {format,channels,rate,align,bits,valid}=fmt;if(![1,2].includes(channels)||rate<8000||rate>192000||!((format===1&&[8,16,24,32].includes(bits))||(format===3&&[32,64].includes(bits)))||align!==channels*bits/8||valid<1||valid>bits||data.n%align)throw Error('対応形式: mono/stereo・PCM 8/16/24/32bit または float32/64・8〜192kHz');let n=data.n/align;if(!n||n/rate>120||n*channels>12000000)throw Error('空のWAV、または120秒 / 合計1200万サンプルを超えています');const out=Array.from({length:channels},()=>new Float32Array(n));let q=data.q;for(let i=0;i<n;i++)for(let c=0;c<channels;c++,q+=bits/8){let x;if(format===3)x=bits===32?d.getFloat32(q,true):d.getFloat64(q,true);else if(bits===8)x=(d.getUint8(q)-128)/128;else if(bits===16)x=d.getInt16(q,true)/32768;else if(bits===24){let v=d.getUint8(q)|(d.getUint8(q+1)<<8)|(d.getUint8(q+2)<<16);x=(v<<8>>8)/8388608;}else x=d.getInt32(q,true)/2147483648;if(!Number.isFinite(x)||Math.abs(x)>16)throw Error('非有限値、または±16を超えるサンプルは扱えません');out[c][i]=x;}return {ch:out,rate,format,bits};}
 function wav(ch,rate,format='float'){const bytes=format==='float'?4:2,n=ch[0].length,C=ch.length,data=n*C*bytes,header=format==='float'?56:44,b=new ArrayBuffer(header+data),d=new DataView(b);const str=(o,s)=>[...s].forEach((x,i)=>d.setUint8(o+i,x.charCodeAt(0)));str(0,'RIFF');d.setUint32(4,b.byteLength-8,true);str(8,'WAVE');str(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,format==='float'?3:1,true);d.setUint16(22,C,true);d.setUint32(24,rate,true);d.setUint32(28,rate*C*bytes,true);d.setUint16(32,C*bytes,true);d.setUint16(34,8*bytes,true);let o=36;if(format==='float'){str(o,'fact');d.setUint32(o+4,4,true);d.setUint32(o+8,n,true);o+=12;}str(o,'data');d.setUint32(o+4,data,true);o+=8;let clips=0;for(let i=0;i<n;i++)for(let c=0;c<C;c++,o+=bytes){const x=ch[c][i];if(format==='float')d.setFloat32(o,x,true);else {if(Math.abs(x)>1)clips++;d.setInt16(o,Math.max(-32768,Math.min(32767,Math.round(x*32768))),true);}}return {buffer:b,clips};}
 // Original synthetic clavinet-like phrase: repeated notes at different velocities, riff and chord.
-function clavinetDemo(freq,amp,rate,dynamics=1,long=false){
+// Deterministic original phrases: different rhythms, registers, chords and dynamics.
+const CLAV_PATTERNS={
+ 'clav-funk':{seconds:32,bpm:120,bars:15},
+ 'clav-blues':{seconds:48,bpm:80,bars:15},
+ 'clav-session':{seconds:72,bpm:100,bars:29}
+};
+function clavinetPattern(kind){
+ const p=CLAV_PATTERNS[kind],beat=60/p.bpm,events=[],put=(bar,b,semi,vel,len)=>events.push([.08+(bar*4+b)*beat,semi,vel,len*beat]);
+ const roots=[0,0,5,0,7,5,0,0],blues=[0,0,0,0,5,5,0,0,7,5,0,7];
+ for(let bar=0;bar<p.bars;bar++){
+  const last=bar===p.bars-1,root=kind==='clav-blues'?blues[bar%12]:roots[bar%8],section=Math.floor(bar/4)%4;
+  const strength=[.48,.83,1,.65][section];
+  if(last){for(const [n,v] of [[0,.94],[7,.72],[12,.60]])put(bar,0,n,v,2.5);continue;}
+  let phrase;
+  if(kind==='clav-funk'){
+   const riffs=[[[0,-12,.94,.28],[.5,0,.45,.19],[.75,3,.78,.12],[1.25,7,1,.18],[1.75,5,.56,.16],[2,0,.85,.25],[2.75,10,.68,.16],[3.25,12,.92,.17],[3.75,7,.44,.12]],[[0,-12,.92,.32],[.75,0,.54,.14],[1,7,.85,.18],[1.5,10,.82,.18],[2.25,3,.64,.20],[2.5,5,.95,.12],[3,0,.88,.20],[3.5,7,.51,.18]]];phrase=riffs[bar%2];
+  }else if(kind==='clav-blues'){
+   phrase=bar%4===3?[[0,0,.82,.64],[1,3,.68,.34],[1.67,5,.86,.20],[2,6,.93,.25],[2.67,7,.80,.28],[3,12,1,.72]]:[[0,-12,.83,.58],[.67,0,.49,.25],[1,3,.71,.54],[1.67,5,.59,.25],[2,7,.96,.56],[2.67,10,.57,.25],[3,7,.81,.62]];
+  }else{
+   // Alternating sparse soft chords, double-stops, accented riff and sustained notes.
+   phrase=[[[0,-12,.63,1.6],[0,0,.42,1.6],[0,7,.38,1.6],[2,3,.70,1.1],[2,10,.51,1.1]],[[0,0,.91,.38],[0,7,.73,.38],[.75,3,.49,.3],[1.5,5,.82,.35],[1.5,12,.70,.35],[2.25,7,.92,.5],[3.25,10,.6,.35]],[[0,-12,.97,.32],[.5,0,.48,.2],[1,3,.97,.32],[1.5,5,.66,.2],[2,7,1,.46],[2.75,10,.71,.18],[3,12,.93,.55]],[[0,0,.91,2.4],[0,3,.74,2.4],[0,7,.65,2.4],[3,-12,.50,.6]]][section];
+  }
+  for(const [b,n,v,len] of phrase)put(bar,b,root+n,Math.max(.14,Math.min(1,v*strength)),len);
+ }
+ return {events,seconds:p.seconds};
+}
+function clavinetDemo(freq,amp,rate,dynamics=1,long=false,variant=null){
  const events=[[.08,0,.25,.37],[.60,0,.50,.37],[1.12,0,.75,.37],[1.64,0,1,.37],[2.20,0,.85,.16],[2.42,3,.45,.16],[2.64,5,.75,.16],[2.86,7,.95,.19],[3.14,0,.50,.22],[3.42,12,.90,.24],[3.74,0,.85,.55],[3.74,7,.70,.55],[3.74,12,.62,.55],[4.38,0,.32,.28]];
  if(long){
   // 8 bars at 112 BPM, with a quiet/strong repeat, syncopation and two-note/chord figures.
@@ -95,14 +121,15 @@ function clavinetDemo(freq,amp,rate,dynamics=1,long=false){
   const riffs=[[[0,-12,.52,.36],[.75,0,.43,.16],[1,3,.75,.34],[1.75,5,.60,.17],[2,7,.83,.36],[2.75,5,.48,.16],[3,3,.66,.30],[3.5,0,.92,.29]],[[0,-12,.94,.42],[.5,0,.65,.24],[1,3,.91,.32],[1.5,5,.68,.19],[2,7,1,.42],[2.75,10,.81,.18],[3,12,.91,.53]],[[0,-5,.70,.6],[0,2,.52,.6],[0,5,.43,.6],[1.5,5,.44,.23],[2,7,.73,.33],[2.5,10,.64,.18],[3,12,.93,.52]],[[0,-12,.39,.62],[.75,0,.32,.2],[1.25,3,.45,.24],[2,5,.40,.4],[3,7,.52,.35],[3.5,3,.30,.25]],[[0,-12,.98,.45],[.75,0,.80,.17],[1,3,.99,.34],[1.75,5,.81,.19],[2,7,1,.38],[2.75,5,.79,.17],[3,3,.98,.31],[3.5,0,1,.30]],[[0,0,.85,.48],[0,7,.65,.48],[0,12,.57,.48],[1,3,.65,.35],[1.5,5,.84,.17],[2,7,.97,.48],[2.75,10,.55,.2],[3,12,.90,.50]],[[0,-5,.77,.6],[0,2,.62,.6],[0,5,.52,.6],[1.25,10,.70,.28],[2,12,.96,.36],[2.75,10,.58,.17],[3,7,.79,.47]],[[0,-12,.82,.45],[.75,0,.42,.24],[1.25,3,.64,.29],[2,0,.94,1.65],[2,7,.78,1.65],[2,12,.65,1.65]]];
   for(let bar=0;bar<riffs.length;bar++)for(const [b,n,v,d] of riffs[bar])events.push([start+(bar*4+b)*beat,n,v,d*beat]);
  }
- const out=new Float32Array(Math.round((long?23:4.9)*rate)),notes=[];
+ let seconds=long?23:4.9;if(variant){const p=clavinetPattern(variant);events.splice(0,events.length,...p.events);seconds=p.seconds;}
+ const out=new Float32Array(Math.round(seconds*rate)),notes=[];
  for(const [start,semi,vel,len] of events){const f=freq*2**(semi/12),v=1-dynamics*(1-vel),n0=Math.round(start*rate),n=Math.min(out.length-n0,Math.round((len+.08)*rate)),strength=v**1.45,attack=.0025-.0015*v;notes.push({start,frequency:f,velocity:v,duration:len});
   const partials=[];for(let h=1;h<=24&&h*f<rate*.45;h++){const pickup=(Math.sin(Math.PI*.21*h)-.35*Math.sin(Math.PI*.63*h))/h,weight=pickup*Math.exp(-h*(.065+.18*(1-v))),decay=1.5+.32*h;partials.push({weight,decay,phase:2*Math.PI*f*h*Math.sqrt(1+.000016*h*h),offset:.15*h});}
   for(let i=0;i<n;i++){const t=i/rate,env=(1-Math.exp(-t/attack))*Math.exp(-Math.max(0,t-len)/.012);let y=0;for(const h of partials)y+=h.weight*Math.exp(-t*h.decay)*Math.sin(t*h.phase+h.offset);out[n0+i]+=strength*env*y;}}
  const peak=stats([out]).peak;if(peak>0)for(let i=0;i<out.length;i++)out[i]*=amp/peak;return {ch:[out],rate,notes,dynamics};
 }
 
-function demo(kind='sine',freq=440,amp=.8,rate=48000,dynamics=1){if(kind==='clav'||kind==='clav-long')return clavinetDemo(freq,amp,rate,dynamics,kind==='clav-long');const n=rate*3,a=new Float32Array(n);for(let i=0;i<n;i++){const t=i/rate,fade=Math.min(1,t/.02,(3-t)/.04);if(kind==='sine')a[i]=amp*fade*Math.sin(2*Math.PI*freq*t);else {let y=0;for(let k=1;k<=7;k++)y+=Math.sin(2*Math.PI*freq*k*t+.17*k)*Math.exp(-t*(1.1+k*.28))/k; a[i]=amp*fade*y*.62;}}return {ch:[a],rate};}
+function demo(kind='sine',freq=440,amp=.8,rate=48000,dynamics=1){if(kind==='clav'||kind==='clav-long'||CLAV_PATTERNS[kind])return clavinetDemo(freq,amp,rate,dynamics,kind==='clav-long',CLAV_PATTERNS[kind]?kind:null);const n=rate*3,a=new Float32Array(n);for(let i=0;i<n;i++){const t=i/rate,fade=Math.min(1,t/.02,(3-t)/.04);if(kind==='sine')a[i]=amp*fade*Math.sin(2*Math.PI*freq*t);else {let y=0;for(let k=1;k<=7;k++)y+=Math.sin(2*Math.PI*freq*k*t+.17*k)*Math.exp(-t*(1.1+k*.28))/k; a[i]=amp*fade*y*.62;}}return {ch:[a],rate};}
 function fft(re,im){const N=re.length;for(let i=1,j=0;i<N;i++){let b=N>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}for(let len=2;len<=N;len*=2){const phi=-2*Math.PI/len;for(let i=0;i<N;i+=len)for(let k=0;k<len/2;k++){const c=Math.cos(phi*k),s=Math.sin(phi*k),u=i+k,v=u+len/2,x=re[v]*c-im[v]*s,y=re[v]*s+im[v]*c;re[v]=re[u]-x;im[v]=im[u]-y;re[u]+=x;im[u]+=y;}}}
 function analyze(x,rate,start,f0,requested=8192){let available=x.length-start,n=Math.min(requested,available);if(n<32)return null;let N=2**Math.ceil(Math.log2(n)),re=new Float64Array(N),im=new Float64Array(N),win=new Float64Array(n),sum=0;for(let i=0;i<n;i++){let w=.5-.5*Math.cos(2*Math.PI*i/(n-1));sum+=w;win[i]=x[start+i]*w;re[i]=win[i];}fft(re,im);const spec=Array.from({length:N/2+1},(_,i)=>Math.hypot(re[i],im[i])*(i===0||i===N/2?1:2)/sum);const harmonics=[];for(let h=1;h<=10;h++){let hz=f0*h;if(hz>=rate/2||hz<=0){harmonics.push(null);continue;}let re=0,im=0,w=2*Math.PI*hz/rate;for(let i=0;i<n;i++){re+=win[i]*Math.cos(w*i);im-=win[i]*Math.sin(w*i);}harmonics.push(2*Math.hypot(re,im)/sum);}return {spec,harmonics,n,N,df:rate/N,thd:harmonics[0]>1e-10?Math.sqrt(harmonics.slice(1).reduce((s,x)=>s+(x||0)**2,0))/harmonics[0]:null};}
 // Reactive feedback and complementary three-way split. All voltages are relative to Vref.

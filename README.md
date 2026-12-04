@@ -1,8 +1,8 @@
-# Diode Circuit Lab v0.6.1
+# Diode Circuit Lab v0.7.0
 
-2026-12-05 / キャッシュ識別 20261204-061
+2026-12-05 / キャッシュ識別 20261205-070
 
-既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.6.1` を更新し、サーバー側Cache-Controlも設定する。
+既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.7.0` を更新し、サーバー側Cache-Controlも設定する。
 
 ## 使い方
 
@@ -82,7 +82,7 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 
 ## GitHub Pages
 
-リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://gerupon-lgtm.github.io/circuit/?v=0.6.1 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
+リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://circuit.sikumilab.com/?v=0.7.0 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
 
 ## 0.4.0 変更点 — 前段・後段RCトーン回路
 
@@ -111,3 +111,10 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 ## 0.6.1 — スマートフォン表示修正
 - PLAY/BUILD の入力欄、ラベル、選択肢、見出しの折り返しを見直し。2列の入力欄は下端を揃え、長い選択欄は全幅にし、狭い画面では1列に変更。TONE容量と最大抵抗のラベルを短縮。回路計算と操作ロジックは版数以外変更なし。
 - Chromiumで320/360/375/411/768/1024/1280pxのPLAY/BUILDを確認。ページ横方向のはみ出し・表示中の入力欄のはみ出しなし、2列のペダルTONE入力欄の下端一致、JavaScriptエラーなし。ブラウザにはHTML内容を読み込ませて検証。実機の表示は未確認。
+
+## 0.7.0 — 共通固定操作バー・音源選択・BUILD概要
+- PLAY/BUILD/音源/音更新/再生（再生中は一時停止）/停止を共通の画面下部固定バーに配置。状態・再生位置・版数を表示。再処理が必要な場合は音更新を強調。PLAYとBUILDの従来の処理・比較の意味を維持。処理中は音源と回路の変更を無効化。停止操作は維持。ヘッダーは非固定。固定バーの高さに合わせてスクロール余白を確保。
+- 音源ボタンから選択ダイアログを開き、従来のクラビ4.9秒/23秒、追加のファンク32秒/ブルース48秒/セッション72秒、正弦波、弦の減衰音、WAV読込を選択。生成済みデータのリアルタイム加工ではなく従来通りオフライン処理。従来2つのクラビ生成処理を維持、新3種類は同じ合成音色で新規オリジナル演奏イベントを使用。基準音・振幅・強弱の詳細設定はBUILDの入力欄。長尺・高倍率・3帯域では計算時間とメモリ使用量が増える。
+- BUILDの初期表示は概要。入力→前段RC→増幅・歪み→ダイオード構成→後段RC→出力の設定値を表示。3帯域では各帯域の構成と合成設定を表示、編集ボタンから帯域別編集へ移動。概要は現在編集中の設定で、処理結果とは区別。入力・回路・比較・分析・保存の個別ページと従来の全項目表示を選択可。BUILDボタンの再押下で概要に戻る。旧全項目テストは #bench-all で起動。
+- 検証: 数値回帰（test-core/amp/branches/advanced/pedal-core/inverse）および追加長尺3種類（test-long-samples.js）通過。Chromiumで test-browser.py、test-browser-new.py、test-pedal.py、test-dock.py 通過。320×568〜1280×800および844×390横長を含む8画面寸法で固定バー70px、横はみ出しなしを確認。実機・物理音声出力・長尺高精度多帯域の全組合せは未検証。回路の計算方式は変更なし。
+- 正式公開URL: https://circuit.sikumilab.com/?v=0.7.0 。CNAMEを保持。版数・キャッシュ識別子を更新。
