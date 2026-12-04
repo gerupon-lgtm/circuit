@@ -21,5 +21,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --package-lock=false playwright@1.55.0
-      - run: npx playwright install --with-deps chromium
       - run: node test-pwa.js
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
