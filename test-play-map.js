@@ -49,6 +49,26 @@ const core = require('./core.js');
   assert(await field('playCircuitSlot').locator('#preset').isVisible());
   assert.equal(await field('playSupply').inputValue(),'9');
   assert.equal(await field('pedalPower').innerText(),'DC 9 V');
+  const checkPhoneFrame=async()=>{
+   for(const [width,height] of [[320,480],[320,568],[360,540],[375,600],[390,700],[412,790],[430,932],[568,320],[640,280],[667,375],[844,390],[915,412]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const box=await page.evaluate(()=>{
+     const rect=s=>document.querySelector(s).getBoundingClientRect();
+     const pedal=rect('.pedal-body'),header=rect('header'),dock=rect('#dock');
+     const controls=['#preset','#playSupply','#dialDrive','#pedalStomp','#pedalCircuit'];
+     if(!document.querySelector('#playSupplyNote').hidden)controls.push('#playSupplyNote');
+     if(!document.querySelector('#bandSelect').closest('label').hidden)controls.push('#bandSelect');
+     const inside=controls.every(id=>{const r=rect(id);return r.width>0 && r.top>=pedal.top &&
+      r.bottom<=pedal.bottom+1 && r.left>=pedal.left && r.right<=pedal.right+1;});
+     return {fits:header.top>=0 && header.bottom<=pedal.top && pedal.bottom<=dock.top &&
+      inside && document.documentElement.scrollWidth<=innerWidth,pedalBottom:pedal.bottom,dockTop:dock.top};
+    });
+    assert(box.fits,'PLAY screen '+width+'×'+height+' '+JSON.stringify(box));
+   }
+   await page.setViewportSize({width:411,height:900});
+  };
+  await checkPhoneFrame();
   for(const width of [320,360,375,390,411,844,1280]){
    await page.setViewportSize({width,height:800});
    const fits=await page.evaluate(()=>{
@@ -135,6 +155,8 @@ const core = require('./core.js');
   await field('viewPedal').click();await ready();await field('bandSelect').selectOption('1');
   assert.equal(await field('topology').inputValue(),'feedback');
   await field('preset').selectOption('clean');await ready();
+  await field('playSupply').selectOption('5');await ready();
+  await checkPhoneFrame();
   await field('playSupply').selectOption('12');await ready();
   await field('bandSelect').selectOption('2');assert.equal(await field('topology').inputValue(),'post');
   assert.equal(await field('playSupply').inputValue(),'9');
