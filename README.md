@@ -1,8 +1,8 @@
-# Diode Circuit Lab v0.7.0
+# Diode Circuit Lab v0.8.0
 
-2026-12-05 / キャッシュ識別 20261205-070
+2026-12-05 / キャッシュ識別 20261205-080
 
-既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.7.0` を更新し、サーバー側Cache-Controlも設定する。
+既存アプリとは独立したオフライン処理試作。開発・配信先: https://github.com/gerupon-lgtm/circuit 。`index.html` は単体HTMLで、ブラウザで開く。外部ライブラリ・サーバー・マイク入力は不要。ファイル起動は実端末で未確認。`python build.py` でソースから単体HTMLを再構築できる。公開先は GitHub Pages の設定に依存する。外部キャッシュ対象のJS/CSSはなし。配信時はHTMLのファイル名またはURLの `?v=0.8.0` を更新し、サーバー側Cache-Controlも設定する。
 
 ## 使い方
 
@@ -82,7 +82,7 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 
 ## GitHub Pages
 
-リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://circuit.sikumilab.com/?v=0.7.0 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
+リポジトリ Settings → Pages で Source を Deploy from a branch、Branch を main、フォルダーを /(root) に設定。公開後は https://circuit.sikumilab.com/?v=0.8.0 から確認。更新ごとに VERSION・app-version・cache-version・公開確認用クエリを更新する。HTML内にCSS/JSを同梱しているため外部資産のキャッシュはない。
 
 ## 0.4.0 変更点 — 前段・後段RCトーン回路
 
@@ -118,3 +118,8 @@ TIのNE5532製品ページは製品詳細欄と概要欄の数値が異なる（
 - BUILDの初期表示は概要。入力→前段RC→増幅・歪み→ダイオード構成→後段RC→出力の設定値を表示。3帯域では各帯域の構成と合成設定を表示、編集ボタンから帯域別編集へ移動。概要は現在編集中の設定で、処理結果とは区別。入力・回路・比較・分析・保存の個別ページと従来の全項目表示を選択可。BUILDボタンの再押下で概要に戻る。旧全項目テストは #bench-all で起動。
 - 検証: 数値回帰（test-core/amp/branches/advanced/pedal-core/inverse）および追加長尺3種類（test-long-samples.js）通過。Chromiumで test-browser.py、test-browser-new.py、test-pedal.py、test-dock.py 通過。320×568〜1280×800および844×390横長を含む8画面寸法で固定バー70px、横はみ出しなしを確認。実機・物理音声出力・長尺高精度多帯域の全組合せは未検証。回路の計算方式は変更なし。
 - 正式公開URL: https://circuit.sikumilab.com/?v=0.7.0 。CNAMEを保持。版数・キャッシュ識別子を更新。
+
+## 0.8.0 — PLAYの音の切り替え・BUILDの回路全体図
+
+- DRIVE・TONE操作中は元の音を再生しながら次の回路を計算。準備できたら同じサンプル位置で120 msの線形クロスフェードを行う。連続操作は最新のツマミ位置をまとめて計算する。LEVELは試聴ゲインで滑らかに追従する。保存用WAVは確定した回路の計算結果を使う。
+- BUILDの概要は信号経路を示すブロック図。単一／3帯域、帰還内／増幅後のダイオード、抵抗・コンデンサ、電源、合成を編集中の値で表示する。枠を押すと、その帯域・部品の編集欄を開く。「回路全体に戻る」で変更後の構成を確認し、「音更新」で音声へ反映する。

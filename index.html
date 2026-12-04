@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="app-version" content="0.7.0"><meta name="cache-version" content="20261205-070"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><title>Diode Circuit Lab | v0.7.0</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="app-version" content="0.8.0"><meta name="cache-version" content="20261205-080"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><title>Diode Circuit Lab | v0.8.0</title><style>
 :root{color-scheme:dark;--bg:#10151a;--panel:#192128;--line:#34434c;--ink:#edf3f5;--muted:#9dafb8;--mint:#55d4c3;--orange:#f2ae73;--dry:#aabac9;--sub:#222d35}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 system-ui,-apple-system,sans-serif}main{max-width:1280px;margin:auto;padding:20px 24px 48px}header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line);padding:0 0 18px;margin-bottom:16px}h1{font-size:clamp(24px,4vw,36px);line-height:1.2;margin:4px 0 6px;letter-spacing:-.04em}h2{font-size:18px;line-height:1.4;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}p{margin:6px 0 10px}small,.muted{color:var(--muted);font-size:12px}a{color:var(--mint)}.kicker{font-size:11px;color:var(--mint);letter-spacing:.15em;font-weight:700}.version{border:1px solid var(--line);padding:5px 10px;border-radius:6px;font:12px monospace;white-space:nowrap}.grid{display:grid;grid-template-columns:minmax(300px, .95fr) minmax(0,1.35fr);gap:14px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px;min-width:0}.num{font:12px monospace;color:var(--mint);margin-right:8px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fields label{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:12px}.fields input,.fields select{width:100%}input,select,button{font:inherit;color:var(--ink);background:var(--sub);border:1px solid #40515c;border-radius:7px;padding:8px 10px;min-height:40px}input[type=number]{font-variant-numeric:tabular-nums}input[type=range]{padding:0;width:100%;accent-color:var(--mint);min-height:32px}input[type=checkbox]{min-height:0;accent-color:var(--mint)}button{cursor:pointer;font-weight:650;white-space:normal;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--mint)}button:disabled{opacity:.42;cursor:default}.primary{background:var(--mint);color:#102321;border-color:var(--mint)}.full{width:100%}.choice{flex:1;min-width:90px}.choice[aria-pressed=true]{background:#354750;border-color:currentColor}.dry{color:var(--dry)}.a{color:var(--orange)}.b{color:var(--mint)}.tag{font:11px monospace;letter-spacing:.02em;color:var(--muted)}.status{padding:9px 11px;border:1px solid var(--line);background:#141c22;border-radius:7px;overflow-wrap:anywhere}.warn{color:#ffbe87}.good{color:var(--mint)}.rule{height:1px;background:var(--line);margin:14px 0}.plot{width:100%;display:block;height:235px;background:#11191f;border-radius:8px;border:1px solid #2b3942}.plots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.plot.short{height:208px}.plot-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px}.legend span:before{content:'';display:inline-block;width:13px;height:2px;background:currentColor;margin-right:5px;vertical-align:middle}.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{padding:6px 5px;text-align:right;border-bottom:1px solid #2c3a42}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600}.tablewrap{overflow-x:auto}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.controls label{font-size:12px;color:var(--muted)}.controls input[type=number]{width:100px}.controls select{max-width:180px}.file{width:100%;max-width:100%;font-size:12px}.circuit{width:100%;height:auto;max-height:150px;background:#11191f;border:1px solid #2b3942;border-radius:8px}details{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}summary{cursor:pointer;color:var(--muted)}progress{width:100%;height:9px;accent-color:var(--mint)}.notice{border-left:3px solid var(--orange);padding:0 0 0 10px;font-size:12px;color:var(--muted)}.sticky{position:sticky;top:8px;z-index:2;box-shadow:0 6px 15px #0003}footer{color:var(--muted);font-size:12px}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:2px}@media(max-width:850px){main{padding:12px}.grid{grid-template-columns:1fr}.sticky{position:static}.plots{grid-template-columns:1fr}.panel{padding:12px}.plot{height:210px}.version{font-size:11px}}@media(max-width:380px){.fields{gap:6px}.choice{min-width:75px}.controls input[type=number]{width:80px}}
 [hidden]{display:none!important} #ampFields{margin-bottom:12px} .fields select{min-width:0}  .branch{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}.branch-row{display:flex;align-items:center;gap:6px;margin:6px 0}.branch-row select{flex:1;min-width:0}.branch-row button{flex-shrink:0}.branch details{margin-top:4px;padding-top:4px}.branch button.full{margin-top:6px}.branch-title{color:var(--mint);font-weight:650}.branch-neg .branch-title{color:var(--orange)}#branchDiagram{max-height:180px}
 /* A separate compact-effect surface, shared circuit state with the lab. */
@@ -33,7 +33,7 @@ header h1{grid-column:1/-1;margin:0}
 }
 @media(max-width:350px){.fields{grid-template-columns:minmax(0,1fr)}.header-desc{gap:2px}.header-desc span{white-space:normal}}
 
-/* v0.7.0: one-row fixed transport; no fixed header. */
+/* v0.8.0: one-row fixed transport; no fixed header. */
 :root{--dock-height:76px}html{scroll-padding-bottom:calc(var(--dock-height) + 10px);scroll-padding-top:12px}main{padding-bottom:calc(var(--dock-height) + 18px)}
 .dock{position:fixed;z-index:30;inset:auto 0 0 0;background:#141d24f7;border-top:1px solid #40515c;box-shadow:0 -4px 14px #0004;padding:4px 8px calc(6px + env(safe-area-inset-bottom,0px));backdrop-filter:blur(10px)}.dock-inner{max-width:790px;margin:auto}.dock-status{display:flex;align-items:center;gap:8px;font-size:10px;line-height:1.25;color:var(--muted);padding:0 2px 4px;min-height:17px}.dock-status #dockState{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.dock-status #dockClock,.dock-version{flex-shrink:0}.dock-buttons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.dock-group{display:contents}.dock-buttons button{min-width:0;min-height:42px;padding:4px 2px;font-size:12px;line-height:1.12;white-space:nowrap;letter-spacing:0}.dock-buttons button[aria-pressed=true]{background:#c8dfbd;color:#17271a;border-color:#c8dfbd}.dock-update.needs-update{border-color:#f2ae73;color:#ffd0a4;background:#392e28}.dock-buttons button:disabled{opacity:.45}.dock-buttons button.primary{color:#102321}.dock-status .warn{color:#ffbe87}
 .build-navigation{margin:0 0 10px}.build-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.build-heading h2{margin-bottom:7px}.build-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.build-tabs button{min-width:0;padding:5px 2px;font-size:12px;min-height:38px}.build-tabs button[aria-pressed=true]{color:#152b27;background:var(--mint);border-color:var(--mint)}
@@ -45,13 +45,58 @@ header h1{grid-column:1/-1;margin:0}
 #sampleDialog{color:var(--ink);background:var(--panel);border:1px solid #52626d;border-radius:14px;width:min(560px,calc(100% - 20px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:14px;overflow:auto;overscroll-behavior:contain}#sampleDialog::backdrop{background:#000a}.sample-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.sample-heading h2{margin:0}.sample-heading button{min-height:36px;padding:4px 12px}.sample-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sample-list button{text-align:left;min-width:0;min-height:54px;padding:8px;white-space:normal}.sample-list button strong,.sample-list button span{display:block;overflow-wrap:anywhere}.sample-list button strong{font-size:13px}.sample-list button span{font-size:11px;color:var(--muted);font-weight:400;line-height:1.45}.sample-list button[aria-pressed=true]{border-color:var(--mint);background:#223c36}.sample-list button[aria-pressed=true] strong{color:var(--mint)}
 @media(max-width:430px){.sample-list{grid-template-columns:minmax(0,1fr);gap:5px}.sample-list button{min-height:44px;padding:6px 9px}.sample-list button strong{font-size:12px}.sample-list button span{font-size:11px}}
 @media(max-width:360px){.dock-buttons button{font-size:10.5px;padding-left:1px;padding-right:1px}}
-</style></head><body><main><header><div class="kicker"><span>SIKUMI LAB /</span><span>CIRCUIT EXPERIMENT 02</span></div><div class="version">v0.7.0</div><h1>Diode Circuit Lab</h1><div class="muted header-desc"><span>負帰還増幅・ダイオードクリッピング</span><span>オフライン回路実験</span></div></header>
+/* Signal path and component inspector */
+.signal-map{display:grid;gap:14px;position:relative;isolation:isolate}
+.signal-map:before{content:'';position:absolute;inset:0 50%;border-left:2px solid #59897f;z-index:-1}
+.map-block{display:grid;align-content:center;gap:3px;width:100%;min-width:0;min-height:44px;padding:7px 10px;border:1px solid #52706d;border-left:3px solid #72b6a4;border-radius:6px;background:#19272b;color:var(--ink);text-align:left;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.map-block strong{font-size:13px}.map-block span{color:#b7c9ca;font-size:12px;font-weight:400}
+.map-block:is(:hover,:focus-visible){background:#213738;border-color:var(--mint)}
+.map-bus,.map-sum{width:min(100%,560px);margin-inline:auto}
+.map-sum{padding:5px;text-align:center;border:1px solid #4b6a65;background:#1a2929;color:var(--mint);font-size:12px}
+.overview-bands{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.overview-bands[data-multi=false]{width:min(100%,560px);margin:auto}
+.overview-bands[data-multi=true]{grid-template-columns:repeat(3,minmax(0,1fr));border-block:2px solid #59897f;padding-block:9px}
+.overview-card{display:grid;align-content:start;gap:5px;background:#111c21;border-color:#46635f}
+.overview-card-head{margin:0}.overview-card-head button{font-size:12px;min-height:36px}
+.map-stage,.map-network{display:grid;gap:5px;border:1px solid #685d4a;border-radius:6px;padding:6px;background:#262724}
+.map-network{border-style:dashed}.map-network>span{font-size:11px;color:#dfc697}.map-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#blockDialog{color:var(--ink);background:var(--panel);border:1px solid #64847e;border-radius:12px;width:min(540px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;overflow:auto;overscroll-behavior:contain}
+#blockDialog::backdrop{background:#071015bf}.block-dialog-head{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 14px;background:var(--panel);position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line)}
+.block-dialog-head h2{font-size:17px;margin:0}.block-dialog-head button{flex-shrink:0;min-height:42px}
+#blockFields{padding:14px}#blockFields>p,#blockFields>div,#blockFields>.file{grid-column:1/-1}
+#blockFields label:has(>input[type=checkbox]){display:block}#blockFields input[type=checkbox]{width:auto;min-height:0}
+#blockFields[data-block=pos] #branch-neg,#blockFields[data-block=neg] #branch-pos{display:none}
+@media(max-width:670px){.overview-bands[data-multi=true]{grid-template-columns:minmax(0,1fr);border-left:2px solid #59897f;padding-left:9px;background:var(--panel)}.map-pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.overview-card{position:relative;isolation:isolate}
+.overview-card:before{content:'';position:absolute;inset:32px 50% 24px;border-left:2px solid #43665f;z-index:-1}
+.map-stage{grid-template-columns:repeat(2,minmax(0,1fr))}.map-stage>.map-network{grid-column:1/-1}
+.overview-bands[data-multi=false] .overview-card{grid-template-columns:repeat(2,minmax(0,1fr))}
+.overview-bands[data-multi=false] .overview-card>:not([data-block=layout]):not([data-block=input]){grid-column:1/-1}
+#blockError{color:var(--orange);margin:0 14px 12px}#blockError:empty{display:none}
+</style></head><body><main><header><div class="kicker"><span>SIKUMI LAB /</span><span>CIRCUIT EXPERIMENT 02</span></div><div class="version">v0.8.0</div><h1>Diode Circuit Lab</h1><div class="muted header-desc"><span>負帰還増幅・ダイオードクリッピング</span><span>オフライン回路実験</span></div></header>
 
 <section id="pedalView" class="pedal-layout" aria-label="コンパクトエフェクター">
 <div class="pedal-body"><div class="pedal-brand">SIKUMI LAB</div><div class="pedal-name">CIRCUIT DRIVE</div><div class="pedal-model">VIRTUAL ANALOG EXPERIMENT</div><div class="knobs"><div class="pot"><label for="potDrive">DRIVE</label><div class="dial" id="dialDrive" aria-hidden="true"><span class="dialcap"></span></div><input type="range" id="potDrive" min="0" max="100" step="1" value="50"><output id="readDrive">50</output><div class="pedal-map" id="mapDrive"></div></div><div class="pot"><label for="potTone">TONE</label><div class="dial" id="dialTone" aria-hidden="true"><span class="dialcap"></span></div><input type="range" id="potTone" min="0" max="100" step="1" value="100"><output id="readTone">100</output><div class="pedal-map" id="mapTone"></div></div><div class="pot"><label for="potLevel">LEVEL</label><div class="dial" id="dialLevel" aria-hidden="true"><span class="dialcap"></span></div><input type="range" id="potLevel" min="0" max="100" step="1" value="100"><output id="readLevel">100</output><div class="pedal-map" id="mapLevel"></div></div></div><div class="pedal-jacks"><span>INPUT →</span><span>DC 9V*</span><span>→ OUTPUT</span></div><div class="stomp-area"><div><span class="pedal-led on" id="pedalLed"></span><strong id="pedalOnText">EFFECT ON</strong></div><button id="pedalStomp" class="stomp" aria-label="エフェクト／原音を切替" aria-pressed="true">ON / OFF</button><div class="pedal-small">TRUE BYPASS（原音比較）</div></div><div id="pedalCircuit" class="pedal-small" style="margin-top:12px">回路を読み込み中</div></div>
-<div class="pedal-side"><section class="panel"><h2>試聴 <span class="tag">LOOP SESSION</span></h2><p class="muted" id="pedalSource"></p><div class="pedal-controls"><button id="pedalLong">クラビ 23秒に戻す</button><button id="pedalFile">WAV読込</button></div><input type="range" id="pedalSeek" min="0" max="23" step=".001" value="0" aria-label="試聴位置"><div class="row spread"><span id="pedalClock" class="mono muted"></span><label class="muted"><input type="checkbox" id="pedalLoop" checked> ループ</label></div><p id="pedalStatus" class="status pedal-status" role="status" aria-live="polite">準備中</p><progress id="pedalProgress" class="pedal-progress" max="1" value="0" hidden></progress><p id="pedalSafe" class="muted"></p><div class="fields" style="margin:10px 0"><label>計算精度<select id="pedalQuality"><option value="1">1× 試聴優先</option><option value="4">4× 標準</option><option value="8">8× 高精度</option></select></label><label>入力サンプル<select id="pedalSample"><option value="other" disabled>WAV・他の音源</option><option value="clav-long" selected>クラビ 23秒</option><option value="clav">クラビ 4.9秒</option><option value="clav-funk">クラビ・ファンク (32秒)</option><option value="clav-blues">クラビ・ブルース (48秒)</option><option value="clav-session">クラビ・セッション (72秒)</option></select></label></div><div class="row"><button id="pedalReset" class="full">つまみを基準値へ</button></div></section><section class="panel"><h3>使い方</h3><p class="pedal-help">つまみは上下ドラッグ、下のスライダー、またはキーボードで操作できます。DRIVE・TONEは離したときにオフライン再計算し、再生中は同じ位置で新しい音へ切り替わります。LEVELは出力減衰です。1×は折返し歪みが増える場合があります。音の最終確認は4×・8×で。</p><p class="pedal-help">BUILDでオペアンプ・ダイオード・抵抗・コンデンサ・電源を交換。PLAYに戻って試聴します。*電源は組立画面の設定に従います。</p><p class="pedal-help">既存のRCと別の追加TONE回路（初期値4.7 nF、100 kΩ可変R、BUILDで交換可）。TONE 100でバイパス。単一増幅回路のDRIVE 50は設定したRf、0〜100で0.1〜10倍（既存の抵抗範囲内）。受動回路は入力ドライブ±12 dB。3帯域では各回路に同じ操作を適用します。</p></section></div></section>
-<section id="buildNav" class="build-navigation" hidden aria-label="BUILD メニュー"><div class="build-heading"><h2>回路組立</h2><span class="muted">選択中の設定</span></div><nav class="build-tabs" aria-label="組立画面内の移動"><button data-build-page="overview" aria-pressed="true">概要</button><button data-build-page="input">入力</button><button data-build-page="circuit">回路</button><button data-build-page="compare">比較</button><button data-build-page="analysis">分析</button><button data-build-page="save">保存</button><button data-build-page="all">全項目</button></nav></section>
-<section id="buildOverview" class="panel overview" hidden><h2>信号の流れ・部品構成</h2><p class="muted overview-help">現在の設定値。音更新で試聴・保存に反映されます。</p><div class="overview-source"><button class="overview-link" data-open-build="input">入力音を変更</button><div id="overviewInput" class="overview-value"></div></div><div class="overview-arrow" aria-hidden="true">↓</div><div id="overviewRouting" class="overview-route"></div><div id="overviewBands" class="overview-bands"></div><div class="overview-arrow" aria-hidden="true">↓</div><div class="overview-output"><div><strong>出力 / ペダル</strong><div id="overviewOutput" class="overview-value"></div></div><button data-open-build="circuit" data-target="benchNote">編集</button></div><div class="overview-actions"><button data-open-build="compare">A/B比較</button><button data-open-build="analysis">波形・倍音</button><button data-open-build="save">WAV・設定保存</button></div><p id="overviewError" class="muted" role="status"></p></section>
+<div class="pedal-side"><section class="panel"><h2>試聴 <span class="tag">LOOP SESSION</span></h2><p class="muted" id="pedalSource"></p><div class="pedal-controls"><button id="pedalLong">クラビ 23秒に戻す</button><button id="pedalFile">WAV読込</button></div><input type="range" id="pedalSeek" min="0" max="23" step=".001" value="0" aria-label="試聴位置"><div class="row spread"><span id="pedalClock" class="mono muted"></span><label class="muted"><input type="checkbox" id="pedalLoop" checked> ループ</label></div><p id="pedalStatus" class="status pedal-status" role="status" aria-live="polite">準備中</p><progress id="pedalProgress" class="pedal-progress" max="1" value="0" hidden></progress><p id="pedalSafe" class="muted"></p><div class="fields" style="margin:10px 0"><label>計算精度<select id="pedalQuality"><option value="1">1× 試聴優先</option><option value="4">4× 標準</option><option value="8">8× 高精度</option></select></label><label>入力サンプル<select id="pedalSample"><option value="other" disabled>WAV・他の音源</option><option value="clav-long" selected>クラビ 23秒</option><option value="clav">クラビ 4.9秒</option><option value="clav-funk">クラビ・ファンク (32秒)</option><option value="clav-blues">クラビ・ブルース (48秒)</option><option value="clav-session">クラビ・セッション (72秒)</option></select></label></div><div class="row"><button id="pedalReset" class="full">つまみを基準値へ</button></div></section><section class="panel"><h3>使い方</h3><p class="pedal-help">つまみは上下ドラッグ、下のスライダー、またはキーボードで操作できます。DRIVE・TONEは回路を再計算し、再生中は同じ位置の新旧の音を重ねて切り替えます。計算中もツマミを動かせます。LEVELは再計算せずに音量が変わります。1×は折返し歪みが増える場合があります。音の最終確認は4×・8×で。</p><p class="pedal-help">BUILDでオペアンプ・ダイオード・抵抗・コンデンサ・電源を交換。PLAYに戻って試聴します。*電源は組立画面の設定に従います。</p><p class="pedal-help">既存のRCと別の追加TONE回路（初期値4.7 nF、100 kΩ可変R、BUILDで交換可）。TONE 100でバイパス。単一増幅回路のDRIVE 50は設定したRf、0〜100で0.1〜10倍（既存の抵抗範囲内）。受動回路は入力ドライブ±12 dB。3帯域では各回路に同じ操作を適用します。</p></section></div></section>
+<section id="buildNav" class="build-navigation" hidden aria-label="BUILD メニュー"><div class="build-heading"><h2>回路組立</h2><span class="muted">選択中の設定</span></div><nav class="build-tabs" aria-label="組立画面内の移動"><button data-build-page="overview" aria-pressed="true">回路全体</button><button data-build-page="input">入力</button><button data-build-page="circuit">回路</button><button data-build-page="compare">比較</button><button data-build-page="analysis">分析</button><button data-build-page="save">保存</button><button data-build-page="all">全項目</button></nav></section>
+<section id="buildOverview" class="panel overview" hidden>
+<h2>回路全体</h2>
+<p class="muted overview-help">信号は上から下へ流れます。編集したい枠を選んでください。変更した音は「音更新」で試聴できます。</p>
+<div class="signal-map">
+<button class="map-block map-bus" data-block="source"><strong>入力音</strong><span id="overviewInput"></span></button>
+<button class="map-block map-bus" data-block="route"><strong>信号の分岐</strong><span id="overviewRouting"></span></button>
+<div id="overviewBands" class="overview-bands"></div>
+<div id="mapSum" class="map-sum" hidden>低域 ＋ 中域 ＋ 高域を合成</div>
+<button class="map-block map-bus" data-block="output"><strong>出力 / ペダル</strong><span id="overviewOutput"></span></button>
+</div>
+<div class="overview-actions"><button data-open-build="compare">A/B比較</button><button data-open-build="analysis">波形・倍音</button><button data-open-build="save">WAV・設定保存</button></div>
+<p id="overviewError" class="muted" role="status"></p>
+</section>
+<dialog id="blockDialog" aria-labelledby="blockTitle">
+<div class="block-dialog-head"><h2 id="blockTitle"></h2><button id="blockDone">回路全体に戻る</button></div>
+<div id="blockFields" class="fields"></div><p id="blockError" role="status"></p>
+</dialog>
 <div id="benchNote" class="status bench-note" hidden><label><input type="checkbox" id="pedalLink"> ペダルつまみの設定を回路へ適用</label><div id="benchPedalInfo" class="muted"></div><div class="fields" style="max-width:550px;margin-top:10px"><label>TONE容量 (nF)<input id="pedalToneC" type="number" min="0.1" max="100000" step="any" value="4.7" list="toneCaps"></label><label>TONE最大抵抗 (Ω)<input id="pedalToneR" type="number" min="100" max="1000000" step="any" value="100000"></label></div><small>追加TONEは独立した理想RC。LEVELは理想出力減衰器、DRIVEは基準Rfの可変倍率。</small></div>
 <div id="benchGrid" class="grid" hidden><div>
 <section class="panel"><h2><span class="num">01</span>入力音</h2><input class="file" type="file" id="file" accept=".wav,audio/wav,audio/x-wav"><p id="info" class="status mono">準備中</p><div class="fields"><label>検証信号<select id="kind"><option value="sine">正弦波</option><option value="pluck">弦の減衰音（合成）</option><option value="clav">クラビネット風・強弱リフ (4.9秒)</option><option value="clav-long">クラビネット風・演奏 (23秒)</option><option value="clav-funk">クラビ・ファンク (32秒)</option><option value="clav-blues">クラビ・ブルース (48秒)</option><option value="clav-session">クラビ・セッション (72秒)</option></select></label><label>基準音 (Hz)<input id="demoFreq" type="number" min="20" max="5000" step="1" value="440"></label><label>入力振幅 (FS)<input id="demoAmp" type="number" min="0.001" max="1" step="0.05" value="0.8"></label><label>強弱 (0〜100%)<input id="demoDynamics" type="number" min="0" max="100" step="5" value="100" disabled></label><label><button id="demo">検証音を生成</button></label></div><p class="muted">クラビネット風は合成音です。同じ音を弱→強の4段階で弾き、単音リフ・和音へ続く約4.9秒の検証フレーズ、または23秒の演奏、32秒のファンク、48秒のブルース、72秒の強弱・和音セッション。振幅は全体ピーク、強弱0%は均一な打鍵、100%は最大差。個々の音の音量を正規化しません。</p><small>WAVは外部に送信されません。mono/stereo、8–192 kHz、PCM 8/16/24/32 bit・float 32/64 bit、120秒かつ合計1200万サンプルまで。</small></section>
@@ -62,10 +107,10 @@ header h1{grid-column:1/-1;margin:0}
 <section class="panel"><h2><span class="num">05</span>回路の特性比較</h2><div class="plots"><div><div class="plot-heading"><h3>静的入出力特性（RC段を除く）</h3><p id="analysisScope" class="muted"></p><span class="tag">V → V</span></div><canvas id="transfer" class="plot short"></canvas></div><div><div class="plot-heading"><h3>各方向の直列枝 I–V</h3><span class="tag">対数電流軸</span></div><canvas id="iv" class="plot short"></canvas></div></div><div class="legend"><span class="dry">直線 / 原音</span><span class="a" id="transferA">A 固定</span><span class="b">物理近似</span></div><p id="current" class="muted">処理時電流を表示します。</p></section>
 <section class="panel"><h2><span class="num">06</span>波形・周波数分析</h2><div class="controls"><label>開始位置 <span id="posValue" class="mono">0.250 s</span></label><button id="fromSeek">再生位置へ</button><label>表示ch <select id="channel"><option value="0">L / mono</option></select></label><label>波形幅 <select id="span"><option value="5">5 ms</option><option value="10" selected>10 ms</option><option value="20">20 ms</option><option value="100">100 ms</option><option value="1000">1 s</option></select></label></div><input type="range" id="position" min="0" max="2.9" step="0.001" value="0.25" aria-label="分析開始位置"><div class="legend"><span class="dry">原音（回路前）</span><span class="a" id="waveA">A 固定</span><span class="b">B 物理</span></div><canvas id="wave" class="plot"></canvas><div class="rule"></div><div class="controls"><label>基音 f0 (Hz) <input id="f0" type="number" value="440" min="1" max="96000" step="0.01"></label><label>FFT窓 <select id="fftN"><option value="2048">2048</option><option value="8192" selected>8192</option><option value="16384">16384</option><option value="32768">32768</option></select></label><button id="analyse">分析更新</button></div><p id="analysisInfo" class="muted">Hann窓・振幅スペクトル（dBFS）。3音共通の時間範囲・軸。</p><canvas id="spectrum" class="plot"></canvas><div class="rule"></div><h3>倍音レベル（基音に対する dBc）</h3><canvas id="harmonics" class="plot short"></canvas><div class="tablewrap"><table><thead><tr><th>次数 / Hz</th><th class="dry">原音</th><th class="a">A</th><th class="b">B</th></tr></thead><tbody id="harmTable"></tbody></table></div><p id="thd" class="muted"></p><p class="notice">基音は手動指定。複数音・ノイズのあるWAVでは指定周波数成分の比較となり、厳密な倍音歪率ではありません。短い分析窓や基音が小さい場合は値が不安定です。</p></section>
 <section class="panel"><h2><span class="num">07</span>WAV保存</h2><div class="controls"><label>保存レベル <select id="exportLevel"><option value="safe" selected>A/B共通・ピーク−1 dBFS以下</option><option value="raw">回路換算値のまま</option></select></label><label>出力形式 <select id="outFormat"><option value="float">32-bit float（推奨）</option><option value="pcm">16-bit PCM</option></select></label></div><p class="muted">元のサンプルレート・チャンネル数を維持。試聴補正なし。共通減衰はA/Bの音量差を維持します。回路換算値のままの場合、floatは±1超を保持しPCM16はクリップします。</p><div class="row"><button id="saveA">A を保存</button><button id="saveB" class="primary">B を保存</button><button id="saveReport">設定・検証JSON</button></div><p id="saveStatus" class="muted" aria-live="polite"></p></section>
-</div></div><footer>Diode Circuit Lab / v0.7.0 · キャッシュ識別 20261205-070 · 単体HTML、外部ライブラリなし、独立試作。実機測定未実施。</footer></main><div class="dock" id="dock" role="region" aria-label="固定操作バー"><div class="dock-inner"><div class="dock-status"><span id="dockState" role="status" aria-live="polite">準備中</span><span id="dockClock" class="mono">0:00</span><span class="mono dock-version">v0.7.0</span></div><nav class="dock-buttons" aria-label="画面切替と音声操作"><button id="viewPedal" aria-label="PLAY エフェクター" aria-pressed="true">PLAY</button><button id="viewBench" aria-label="BUILD 回路組立・概要" aria-pressed="false">BUILD</button><button id="dockSample" aria-label="音源・サンプルを選択" aria-haspopup="dialog" aria-controls="sampleDialog">音源</button><div id="dockPedal" class="dock-group"><button id="pedalApply" class="dock-update" aria-label="音更新・オフライン処理">音更新</button><button id="pedalPlay" class="primary">再生</button><button id="pedalStop">停止</button></div><div id="dockBench" class="dock-group" hidden><button id="run" class="dock-update" aria-label="音更新・A/Bオフライン処理">音更新</button><button id="play" class="primary">再生</button><button id="stop">停止</button></div></nav></div></div><dialog id="sampleDialog" aria-labelledby="sampleDialogTitle"><div class="sample-heading"><h2 id="sampleDialogTitle">入力音源</h2><button id="closeSample" aria-label="音源一覧を閉じる">閉じる</button></div><p id="sampleCurrent" class="muted"></p><div class="sample-list"><button data-sample="clav" aria-pressed="false"><strong>クラビ・強弱テスト</strong><span>4.9秒 · 同音の強弱、単音、和音</span></button><button data-sample="clav-long" aria-pressed="false"><strong>クラビ・演奏</strong><span>23秒 · 強弱のある単音リフと和音</span></button><button data-sample="clav-funk" aria-pressed="false"><strong>クラビ・ファンク</strong><span>32秒 · シンコペーション、短いアタック</span></button><button data-sample="clav-blues" aria-pressed="false"><strong>クラビ・ブルース</strong><span>48秒 · シャッフル、ブルーノート</span></button><button data-sample="clav-session" aria-pressed="false"><strong>クラビ・セッション</strong><span>72秒 · 弱い和音、強いリフ、持続音</span></button><button data-sample="sine" aria-pressed="false"><strong>正弦波</strong><span>3秒 · 倍音の数値検証</span></button><button data-sample="pluck" aria-pressed="false"><strong>弦の減衰音</strong><span>3秒 · 合成弦の音</span></button><button data-sample="wav" aria-pressed="false"><strong>WAV読み込み</strong><span>自分の音源を選択</span></button></div><p class="muted">選択すると音を更新します。基準音・強弱の詳細設定はBUILDの入力へ。演奏はオリジナル合成音です。</p></dialog>
-<script>/* Diode Circuit Lab v0.7.0 | independent offline DSP */
+</div></div><footer>Diode Circuit Lab / v0.8.0 · キャッシュ識別 20261205-080 · 単体HTML、外部ライブラリなし、独立試作。実機測定未実施。</footer></main><div class="dock" id="dock" role="region" aria-label="固定操作バー"><div class="dock-inner"><div class="dock-status"><span id="dockState" role="status" aria-live="polite">準備中</span><span id="dockClock" class="mono">0:00</span><span class="mono dock-version">v0.8.0</span></div><nav class="dock-buttons" aria-label="画面切替と音声操作"><button id="viewPedal" aria-label="PLAY エフェクター" aria-pressed="true">PLAY</button><button id="viewBench" aria-label="BUILD 回路組立・概要" aria-pressed="false">BUILD</button><button id="dockSample" aria-label="音源・サンプルを選択" aria-haspopup="dialog" aria-controls="sampleDialog">音源</button><div id="dockPedal" class="dock-group"><button id="pedalApply" class="dock-update" aria-label="音更新・オフライン処理">音更新</button><button id="pedalPlay" class="primary">再生</button><button id="pedalStop">停止</button></div><div id="dockBench" class="dock-group" hidden><button id="run" class="dock-update" aria-label="音更新・A/Bオフライン処理">音更新</button><button id="play" class="primary">再生</button><button id="stop">停止</button></div></nav></div></div><dialog id="sampleDialog" aria-labelledby="sampleDialogTitle"><div class="sample-heading"><h2 id="sampleDialogTitle">入力音源</h2><button id="closeSample" aria-label="音源一覧を閉じる">閉じる</button></div><p id="sampleCurrent" class="muted"></p><div class="sample-list"><button data-sample="clav" aria-pressed="false"><strong>クラビ・強弱テスト</strong><span>4.9秒 · 同音の強弱、単音、和音</span></button><button data-sample="clav-long" aria-pressed="false"><strong>クラビ・演奏</strong><span>23秒 · 強弱のある単音リフと和音</span></button><button data-sample="clav-funk" aria-pressed="false"><strong>クラビ・ファンク</strong><span>32秒 · シンコペーション、短いアタック</span></button><button data-sample="clav-blues" aria-pressed="false"><strong>クラビ・ブルース</strong><span>48秒 · シャッフル、ブルーノート</span></button><button data-sample="clav-session" aria-pressed="false"><strong>クラビ・セッション</strong><span>72秒 · 弱い和音、強いリフ、持続音</span></button><button data-sample="sine" aria-pressed="false"><strong>正弦波</strong><span>3秒 · 倍音の数値検証</span></button><button data-sample="pluck" aria-pressed="false"><strong>弦の減衰音</strong><span>3秒 · 合成弦の音</span></button><button data-sample="wav" aria-pressed="false"><strong>WAV読み込み</strong><span>自分の音源を選択</span></button></div><p class="muted">選択すると音を更新します。基準音・強弱の詳細設定はBUILDの入力へ。演奏はオリジナル合成音です。</p></dialog>
+<script>/* Diode Circuit Lab v0.8.0 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.7.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.8.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validate(p){validateTone(p);validateFeedback(p);for(const [k,lo,hi] of [['r',10,1000000],['vf',.05,4],['isNa',1e-20,100000],['n',1,6],['rs',0,1000],['vfs',.1,5],['drive',-24,24]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi} の範囲を指定してください`);if(p.branches)validateBranches(p.branches);if(![1,4,8].includes(p.os))throw Error('oversampling');if(p.topology&&p.topology!=='passive'){if(!['feedback','post','amp'].includes(p.topology))throw Error('回路形式');for(const [k,lo,hi] of [['rg',100,1000000],['rf',100,10000000],['supply',2.5,18],['headroom',.1,5],['gbw',.1,30],['slew',.05,30],['a0db',60,140]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi}`);if(p.headroom>=p.supply)throw Error('出力余裕は総電源電圧の半分未満にしてください');}return p;}
@@ -221,16 +266,21 @@ async function multibandAudio(ch,p,progress,yieldFn,rate){validateBands(p,rate);
 
 const api={pedalEffective,pedalToneR,pedalScale,splitBands,validateBands,toneCutoff,rcFilter,part,stringModel,VERSION,DEFAULTS,FIG3,A25,DIODES,OPAMPS,PRESETS,powerInfo,circuit,validate,model,lut,stats,filters,processAudio,parseWav,wav,demo,analyze};if(typeof module!=='undefined')module.exports=api;else root.DiodeCore=api;
 })(globalThis);
-</script><script>(()=>{'use strict';const C=DiodeCore,$=id=>document.getElementById(id),keys=['r','vfs','drive','os','rg','rf','supply','headroom','gbw','slew','a0db','preR','preC','postR','postC','cfPF','cgNF'], selectors=['topology','diode','opamp','preset','supplyMode','preTone','postTone'],modes=['dry','A','B'],colors=['#aabac9','#f2ae73','#55d4c3'];let input=null,result=null,filename='demo-sine',demoKind='sine',busy=false,dirty=false,analysis=null,analysisState=null,mode='dry',ctx=null,sources=[],gains=[],master=null,buffers=null,playing=false,startTime=0,startOffset=0,offset=0,raf=0,reference=null,branches={pos:[C.part()],neg:[C.part()]};
+</script><script>(()=>{'use strict';const C=DiodeCore,$=id=>document.getElementById(id),keys=['r','vfs','drive','os','rg','rf','supply','headroom','gbw','slew','a0db','preR','preC','postR','postC','cfPF','cgNF'], selectors=['topology','diode','opamp','preset','supplyMode','preTone','postTone'],modes=['dry','A','B'],colors=['#aabac9','#f2ae73','#55d4c3'];let input=null,result=null,filename='demo-sine',demoKind='sine',busy=false,dirty=false,analysis=null,analysisState=null,mode='dry',ctx=null,voice=null,buffers=null,playing=false,startTime=0,startOffset=0,offset=0,raf=0,reference=null,branches={pos:[C.part()],neg:[C.part()]};
+const liveVoices=new Set();
+const FADE_SECONDS=.12;
+let potRender=false,potQueued=false,potTimer=0,swapTimer=0;
 const db=x=>x>0?20*Math.log10(x):-Infinity, fmt=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—', dbstr=x=>x===-Infinity?'−∞':fmt(x,1), yieldUI=()=>new Promise(r=>setTimeout(r,0));
 function params(){const p={...C.DEFAULTS,branches:{pos:branches.pos.map(d=>({...d})),neg:branches.neg.map(d=>({...d}))}};for(const k of keys){if($(k).value.trim()==='')throw Error('空欄の特性値があります');p[k]=Number($(k).value);}p.supply/=2;for(const k of ['topology','opamp','supplyMode','preTone','postTone'])p[k]=$(k).value;return C.validate(p);}
 function setStatus(s,kind=''){ $('status').textContent=s;$('status').className='status '+kind;pedalRefresh();}
 function setBusy(v){busy=v;renderRouting();for(const id of ['file','demo','demoFreq','demoAmp','demoDynamics','kind','reset','run','clearA',...selectors,...keys])$(id).disabled=v;setBranchDisabled(v||$('topology').value==='amp');$('demoDynamics').disabled=v||!$('kind').value.startsWith('clav');$('progress').hidden=!v;enable();pedalRefresh();if(!v){try{renderCircuit(params());}catch{}}renderOverview();}
 function enable(){let ok=!!result&&!busy&&!dirty;for(const id of ['saveA','saveB','saveReport','play','stop','loop','match','seek','fromSeek','position','channel','span','f0','fftN','analyse','outFormat','exportLevel'])$(id).disabled=!ok;for(const b of document.querySelectorAll('[data-mode]'))b.disabled=!ok;$('pinA').disabled=!ok;$('clearA').disabled=busy||!reference;pedalRefresh();}
 function markDirty(keep=false){if(keep!==true)pause();dirty=true;enable();setStatus('設定が変更されました。再処理してください。','warn');$('current').textContent='設定変更後の処理待ち。グラフ・数値は前回処理結果です。';try{const p=params();renderFit(p);renderCircuit(p);}catch(e){$('officialCheck').textContent=e.message;}renderOverview();}
-function loadSource(obj,name,kind=null){stop();input=obj;result=null;buffers=null;analysis=null;analysisState=null;dirty=true;filename=name;demoKind=kind;mode=pedalView?'B':'dry';selectMode(mode);$('info').textContent=`${name} / ${obj.rate.toLocaleString()} Hz / ${obj.ch.length===1?'mono':'stereo'} / ${(obj.ch[0].length/obj.rate).toFixed(3)} s${obj.bits?' / '+obj.bits+' bit':''}`;const length=obj.ch[0].length/obj.rate;$('seek').max=length;$('position').max=Math.max(0,length-1/obj.rate);$('position').value=Math.min(.25,length*.25);$('channel').innerHTML='<option value="0">L / mono</option>'+(obj.ch.length===2?'<option value="1">R</option>':'');$('saveStatus').textContent='';renderClock();enable();renderOverview();}
+function loadSource(obj,name,kind=null){clearTimeout(potTimer);potTimer=0;stop();input=obj;result=null;buffers=null;analysis=null;analysisState=null;dirty=true;filename=name;demoKind=kind;mode=pedalView?'B':'dry';selectMode(mode);$('info').textContent=`${name} / ${obj.rate.toLocaleString()} Hz / ${obj.ch.length===1?'mono':'stereo'} / ${(obj.ch[0].length/obj.rate).toFixed(3)} s${obj.bits?' / '+obj.bits+' bit':''}`;const length=obj.ch[0].length/obj.rate;$('seek').max=length;$('position').max=Math.max(0,length-1/obj.rate);$('position').value=Math.min(.25,length*.25);$('channel').innerHTML='<option value="0">L / mono</option>'+(obj.ch.length===2?'<option value="1">R</option>':'');$('saveStatus').textContent='';renderClock();enable();renderOverview();}
 async function newDemo(){if(busy)return;try{let f=Number($('demoFreq').value),a=Number($('demoAmp').value);if(!Number.isFinite(f)||f<20||f>5000||!Number.isFinite(a)||a<.001||a>1)throw Error('検証信号の範囲: 20–5000 Hz、振幅0.001–1');let k=$('kind').value,d=Number($('demoDynamics').value)/100;if(k.startsWith('clav')&&(!Number.isFinite(d)||d<0||d>1))throw Error('強弱は0〜100%');const obj=C.demo(k,f,a,48000,d);loadSource(obj,`demo-${k}-${f}Hz`,k);if(k.startsWith('clav')){$('info').textContent+=' / 強弱 '+Math.round(d*100)+'%（合成クラビネット風）';$('position').value=.12;} $('f0').value=f;await run();}catch(e){setStatus(e.message,'warn');}}
-async function run(opts){if(busy||!input)return;const keep=opts?.keepPlayback===true,prior=keep?position():0;let p;try{p=projectParams();}catch(e){setStatus(e.message,'warn');return;}if(!keep){stop();result=null;buffers=null;}analysis=null;analysisState=null;setBusy(true);$('progress').value=0;setStatus('オフライン処理中…');await yieldUI();try{const update=v=>{$('progress').value=v;$('status').textContent=`オフライン処理中… ${Math.round(v*100)}%`;pedalRefresh();};const ref=reference?{...reference}:null;const r=await C.processAudio(input.ch,p,v=>update(v*(ref ? .5 : 1)),yieldUI,input.rate);let rawA=r.pedalRaw?.A??r.A,rawB=r.pedalRaw?.B??r.B,levelA=p.pedal?.enabled?p.pedal.level:100,levelB=levelA;if(ref){const a=await C.processAudio(input.ch,ref,v=>update(.5+v*.5),yieldUI,input.rate);r.A=a.B;rawA=a.pedalRaw?.B??a.B;levelA=ref.pedal?.enabled?ref.pedal.level:100;r.hardImax=a.imax;r.ampA=a.ampB;r.referenceBandMetrics=a.bandMetrics??null;r.reference=ref;}const resume=keep&&playing,pos=keep?position():prior;if(keep)pause();buffers=null;result={...r,playRaw:[input.ch,rawA,rawB],playLevel:[100,levelA,levelB],playRawStats:[input.ch,rawA,rawB].map(C.stats),stats:[input.ch,r.A,r.B].map(C.stats),version:C.VERSION};offset=pos;dirty=false;updateAll();setStatus('処理完了。同じ入力からA/Bを生成しました。','good');if(resume)opts.resume=true;}catch(e){dirty=true;setStatus('処理失敗: '+e.message,'warn');console.error(e);}finally{setBusy(false);if(opts?.resume)await play();}}
+async function run(opts){if(busy||!input)return;const keep=opts?.keepPlayback===true;let p;try{p=projectParams();}catch(e){setStatus(e.message,'warn');return;}if(!keep){stop();result=null;buffers=null;}analysis=null;analysisState=null;setBusy(true);$('progress').value=0;setStatus('オフライン処理中…');await yieldUI();try{const update=v=>{$('progress').value=v;$('status').textContent=`オフライン処理中… ${Math.round(v*100)}%`;pedalRefresh();};const ref=reference?{...reference}:null;const r=await C.processAudio(input.ch,p,v=>update(v*(ref ? .5 : 1)),yieldUI,input.rate);let rawA=r.pedalRaw?.A??r.A,rawB=r.pedalRaw?.B??r.B,levelA=p.pedal?.enabled?p.pedal.level:100,levelB=levelA;if(ref){const a=await C.processAudio(input.ch,ref,v=>update(.5+v*.5),yieldUI,input.rate);r.A=a.B;rawA=a.pedalRaw?.B??a.B;levelA=ref.pedal?.enabled?ref.pedal.level:100;r.hardImax=a.imax;r.ampA=a.ampB;r.referenceBandMetrics=a.bandMetrics??null;r.reference=ref;}buffers=null;result={...r,playRaw:[input.ch,rawA,rawB],playLevel:[100,levelA,levelB],playRawStats:[input.ch,rawA,rawB].map(C.stats),stats:[input.ch,r.A,r.B].map(C.stats),version:C.VERSION};if(potRender && p.pedal && p.pedal.level!==+$("potLevel").value) storeLevel(+$("potLevel").value);
+if(keep&&playing) crossfadePlayback();
+dirty=false;updateAll();setStatus('処理完了。同じ入力からA/Bを生成しました。','good');}catch(e){dirty=true;setStatus('処理失敗: '+e.message,'warn');console.error(e);}finally{setBusy(false);}}
 $('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>100000000)throw Error('ファイルサイズが100 MBを超えています');setBusy(true);setStatus('WAVを読み込み中…');let obj=C.parseWav(await file.arrayBuffer());loadSource(obj,file.name.replace(/\.wav$/i,''));setBusy(false);await run();}catch(err){setBusy(false);setStatus('読込失敗: '+err.message,'warn');}finally{e.target.value='';}});
 $('kind').onchange=()=>{const k=$('kind').value;$('demoDynamics').disabled=!k.startsWith('clav');if(k.startsWith('clav')&&Number($('demoFreq').value)===440)$('demoFreq').value=165;else if(!k.startsWith('clav')&&Number($('demoFreq').value)===165)$('demoFreq').value=440;};$('demo').onclick=newDemo;$('run').onclick=run;$('reset').onclick=()=>{resetPots(false);$('pedalToneC').value=4.7;$('pedalToneR').value=100000;$('pedalLink').checked=false;$('routing').value='single';bandConfigs=null;singleConfig=null;activeBand=0;renderRouting();applyValues(C.DEFAULTS);branches={pos:[C.part()],neg:[C.part()]};$('diode').value='';renderBranches();$('preset').value='passive';reference=null;refLabel();markDirty();};for(const k of keys)$(k).addEventListener('input',markDirty);
 function applyValues(obj){for(const k of [...keys,...selectors])if(k in obj)$(k).value=k==='supply'?2*obj[k]:obj[k];}
@@ -255,22 +305,108 @@ function renderMetrics(){let st=result.stats,lf=listenFactors();$('metrics').inn
 function updateAll(){renderFit(result.params);renderCircuit(result.params);renderMetrics();renderCurrent();if(!pedalView){renderTransfer();renderIV();renderAnalysis();}renderClock();renderOverview();}
 function renderCurrent(){if(result.bandMetrics){$('current').textContent=result.bandMetrics.map((b,i)=>bandNames[i]+' B RMS '+dbstr(db(b.B.rms))+' dBFS（合成前）'+(b.params.bypass?' / バイパス':' / 最大電流 '+fmt(b.imax*1000,4)+' mA')+(b.params.mute?' / ミュート':'')).join(' | ');return;}const r=result,i=r.imax,p=r.params,ds=[...p.branches.pos,...p.branches.neg].map(d=>C.DIODES[d.type]),parts=[`Bの推定最大ダイオード正味電流：${(i*1000).toFixed(4)} mA`,`A：${(r.hardImax*1000).toFixed(4)} mA`,`Bの推定最大瞬時電力：${(r.pmax*1000).toFixed(4)} mW`];if(p.topology!=='amp'&&ds.length&&ds.some(d=>i<d.points[0][0]))parts.push('一部素子の読取最小電流未満（外挿域・正味電流による参考判定）');if(p.topology!=='amp'&&ds.some(d=>i>d.points.at(-1)[0]))parts.push('一部素子の読取上限を超過（参考）');if(r.ampB){parts.push(`B オペアンプ出力最大 ${fmt(r.ampB.peakAmp,3)} V / 飽和 ${r.ampB.sat} / SR制限 ${r.ampB.slewCount} 内部サンプル`);if(r.ampB.imax>.01)parts.push('出力電流制限未実装・実機成立性に注意');}$('current').textContent=parts.join(' / ');}
 function selectMode(m){mode=m;pedalRefresh();document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));applyGains();}document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));
-function applyGains(){if(!result)return;const lf=listenFactors();if(playing&&ctx){const now=ctx.currentTime;gains.forEach((g,i)=>{g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(modes[i]===mode?lf.f[i]*(result.playLevel?.[i]??100)/100:0,now,.006);});}renderMetrics();}
+function playbackLevels(){
+ const factors=listenFactors().f;
+ return modes.map((name,i)=>name===mode?factors[i]*result.playLevel[i]/100:0);
+}
+function applyGains(){
+ if(!result)return;
+ if(playing&&voice){
+  const levels=playbackLevels(),now=ctx.currentTime;
+  voice.gains.forEach((node,i)=>{
+   // Successive targets continue from the current envelope value, including fast reversals.
+   node.gain.setTargetAtTime(levels[i],now,.018);
+  });
+ }
+ renderMetrics();
+}
 function duration(){return input?input.ch[0].length/input.rate:0;}
-function position(){if(!playing||!ctx)return offset;const t=startOffset+Math.max(0,ctx.currentTime-startTime),d=duration();return $('loop').checked&&d>0?t%d:Math.min(t,d);}
+function position(at=ctx?.currentTime){if(!playing||!ctx)return offset;const t=startOffset+Math.max(0,at-startTime),d=duration();return $('loop').checked&&d>0?t%d:Math.min(t,d);}
 function renderClock(){const pos=position();$('seek').value=pos;$('clock').textContent=`${pos.toFixed(3)} / ${duration().toFixed(3)} s`;$('play').textContent=playing?'一時停止':'再生';if($('pedalClock')){$('pedalClock').textContent=$('clock').textContent;$('pedalSeek').max=duration();$('pedalSeek').value=pos;$('pedalPlay').textContent=$('play').textContent;}dockClock();}
 function tick(){if(!playing)return;if(!$('loop').checked&&position()>=duration()){stop();return;}renderClock();raf=requestAnimationFrame(tick);}
-function teardown(){cancelAnimationFrame(raf);for(const s of sources){try{s.stop();}catch{}try{s.disconnect();}catch{}}for(const g of gains)g.disconnect();if(master)master.disconnect();sources=[];gains=[];master=null;playing=false;}
+function disconnectVoice(group){
+ if(!liveVoices.delete(group))return;
+ for(const source of group.sources){source.onended=null;try{source.stop();}catch{}source.disconnect();}
+ for(const gain of group.gains)gain.disconnect();
+ group.output.disconnect();
+}
+function teardown(){
+ clearTimeout(swapTimer);swapTimer=0;
+ cancelAnimationFrame(raf);
+ for(const group of liveVoices)disconnectVoice(group);
+ voice=null;playing=false;
+}
+function prepareVoice(){
+ if(!buffers)buffers=result.playRaw.map(ch=>{
+  const buffer=ctx.createBuffer(ch.length,ch[0].length,input.rate);
+  ch.forEach((a,i)=>buffer.copyToChannel(a,i));
+  return buffer;
+ });
+ const group={output:ctx.createGain(),sources:[],gains:[],fadeEnd:0};
+ const levels=playbackLevels();
+ group.output.gain.value=0;
+ group.output.connect(ctx.destination);
+ liveVoices.add(group);
+ try{
+  buffers.forEach((buffer,i)=>{
+   const source=ctx.createBufferSource(),gain=ctx.createGain();
+   source.buffer=buffer;source.loop=$('loop').checked;
+   gain.gain.value=levels[i];
+   source.connect(gain);gain.connect(group.output);
+   group.sources.push(source);group.gains.push(gain);
+  });
+ }catch(e){disconnectVoice(group);throw e;}
+ return group;
+}
+function startVoice(group,when,pos,fade){
+ group.fadeEnd=when+fade;
+ group.output.gain.setValueAtTime(0,when);
+ group.output.gain.linearRampToValueAtTime(1,group.fadeEnd);
+ for(const source of group.sources)source.start(when,pos);
+}
+function crossfadePlayback(){
+ clearTimeout(swapTimer);swapTimer=0;
+ const remaining=voice.fadeEnd-ctx.currentTime;
+ if(remaining>.025){
+  // Keep only the most recent render if short sources finish faster than the fade.
+  swapTimer=setTimeout(()=>{if(playing)crossfadePlayback();},Math.ceil(remaining*1000));
+  return;
+ }
+ const previous=voice,next=prepareVoice();
+ // Prepare all PCM buffers before reading the clock. Both groups use the same transport origin.
+ const when=Math.max(ctx.currentTime+.025,previous.fadeEnd);
+ const pos=position(when);
+ if(!$('loop').checked&&pos>=duration()){disconnectVoice(next);return;}
+ startVoice(next,when,pos,FADE_SECONDS);
+ previous.output.gain.setValueAtTime(1,when);
+ previous.output.gain.linearRampToValueAtTime(0,next.fadeEnd);
+ previous.sources[0].onended=()=>disconnectVoice(previous);
+ for(const source of previous.sources)source.stop(next.fadeEnd+.003);
+ voice=next;
+}
 function pause(){if(playing){offset=position();teardown();renderClock();dockRefresh();}}
 function stop(){teardown();offset=0;renderClock();dockRefresh();}
-async function play(){if(playing){pause();return;}if(!result||dirty||busy)return;try{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio非対応');ctx=new AC();}await ctx.resume();if(!result||dirty||busy||playing)return;if(!buffers)buffers=(result.playRaw??allChannels()).map(ch=>{const b=ctx.createBuffer(ch.length,ch[0].length,input.rate);ch.forEach((a,i)=>b.copyToChannel(a,i));return b;});if(offset>=duration())offset=0;master=ctx.createGain();master.connect(ctx.destination);startOffset=offset;startTime=ctx.currentTime+.03;const lf=listenFactors();buffers.forEach((b,i)=>{let s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=$('loop').checked;g.gain.value=modes[i]===mode?lf.f[i]*(result.playLevel?.[i]??100)/100:0;s.connect(g);g.connect(master);sources.push(s);gains.push(g);s.start(startTime,startOffset);});playing=true;tick();dockRefresh();}catch(e){teardown();$('listenStatus').textContent='再生エラー: '+e.message;}}
+async function play(){
+ if(playing){pause();return;}
+ if(!result||dirty||busy)return;
+ try{
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio非対応');ctx=new AC();}
+  await ctx.resume();
+  if(!result||dirty||busy||playing)return;
+  voice=prepareVoice();
+  if(offset>=duration())offset=0;
+  startOffset=offset;startTime=ctx.currentTime+.025;
+  startVoice(voice,startTime,startOffset,.012);
+  playing=true;tick();dockRefresh();
+ }catch(e){teardown();$('listenStatus').textContent='再生エラー: '+e.message;}
+}
 $('play').onclick=play;$('stop').onclick=stop;$('match').onchange=applyGains;$('loop').onchange=()=>{if(playing){pause();play();}};$('seek').oninput=()=>{let t=Number($('seek').value),was=playing;pause();offset=t;renderClock();if(was)play();};
 function plot(id){const el=$(id),r=el.getBoundingClientRect(),w=Math.max(200,r.width),h=Math.max(150,r.height),dpr=Math.min(2,window.devicePixelRatio||1);el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);const g=el.getContext('2d');g.scale(dpr,dpr);g.fillStyle='#11191f';g.fillRect(0,0,w,h);const l=47,t=16,b=h-30,rr=w-12;g.font='10px ui-monospace, monospace';return {g,w,h,l,t,b,r:rr};}
 function axes(P,xt,yt,X,Y){const {g,l,r,t,b}=P;g.lineWidth=1;g.font='10px ui-monospace, monospace';for(const [v,s] of yt){let y=Y(v);g.strokeStyle='#293740';g.beginPath();g.moveTo(l,y);g.lineTo(r,y);g.stroke();g.textAlign='right';g.textBaseline='middle';g.fillStyle='#9dafb8';g.fillText(s,l-5,y);}for(const [v,s] of xt){let x=X(v);g.strokeStyle='#293740';g.beginPath();g.moveTo(x,t);g.lineTo(x,b);g.stroke();g.fillStyle='#9dafb8';g.textAlign='center';g.textBaseline='top';g.fillText(s,x,b+6);}g.strokeStyle='#52616a';g.strokeRect(l,t,r-l,b-t);}
 function line(P,pts,color,width=1.5){let {g,l,t,r,b}=P;g.save();g.beginPath();g.rect(l,t,r-l,b-t);g.clip();g.strokeStyle=color;g.lineWidth=width;g.beginPath();let begun=false;for(let [x,y] of pts){if(!Number.isFinite(x)||!Number.isFinite(y)){begun=false;continue;}if(!begun){g.moveTo(x,y);begun=true;}else g.lineTo(x,y);}g.stroke();g.restore();}
 function linTicks(min,max,n,formatter=x=>fmt(x,1)){return Array.from({length:n+1},(_,i)=>{let x=min+(max-min)*i/n;return [x,formatter(x)];});}
 function renderTransfer(){if(!result)return;const P=plot('transfer');if(result.params.bands||result.reference?.bands){P.g.fillStyle='#9dafb8';P.g.fillText('3帯域合成では静的入出力曲線を定義しないため非表示',P.l,P.t+18);return;}const p=C.pedalEffective(result.params),ra=C.pedalEffective(result.reference||result.params),ca=C.circuit(ra,!!result.reference),cb=C.circuit(p,true),actual=result.stats[0].peak*p.vfs*10**(p.drive/20),max=Math.max(.01,actual*1.15),scaleA=ra.vfs*10**(ra.drive/20)/(p.vfs*10**(p.drive/20)),fa=x=>ca.dc(x*scaleA)*p.vfs/ra.vfs*(result.playLevel?.[1]??100)/100,fb=x=>cb.dc(x)*(result.playLevel?.[2]??100)/100,ym=Math.max(max,Math.abs(fa(max)),Math.abs(fb(max)),Math.abs(fa(-max)),Math.abs(fb(-max)))*1.05,X=x=>P.l+(x+max)/(2*max)*(P.r-P.l),Y=y=>P.b-(y+ym)/(2*ym)*(P.b-P.t);axes(P,linTicks(-max,max,4,x=>fmt(x,2)),linTicks(-ym,ym,4,x=>fmt(x,2)),X,Y);line(P,[[X(-max),Y(-max)],[X(max),Y(max)]],colors[0],1);for(const [j,fn] of [[1,fa],[2,fb]])line(P,Array.from({length:401},(_,i)=>{const x=-max+2*max*i/400;return [X(x),Y(fn(x))];}),colors[j],2);}
-function renderIV(){if(!result)return;const P=plot('iv'),p=result.params,b=p.branches,series=p.topology==='amp'?[]:[['pos',colors[2]],['neg',colors[1]]].filter(([s])=>b[s].length).map(([s,color])=>({m:C.stringModel(b[s]),color})),lo=-9,hi=-1,xmax=Math.max(1.5,...series.map(z=>z.m.forwardV(10**hi)*1.08)),X=x=>P.l+x/xmax*(P.r-P.l),Y=i=>P.b-(Math.log10(i)-lo)/(hi-lo)*(P.b-P.t);axes(P,linTicks(0,xmax,4),[[-9,'1 nA'],[-6,'1 µA'],[-3,'1 mA'],[-2,'10 mA'],[-1,'100 mA']].map(([e,s])=>[10**e,s]),X,Y);for(const z of series)line(P,Array.from({length:401},(_,i)=>{const c=10**(lo+(hi-lo)*i/400);return [X(z.m.forwardV(c)),Y(c)];}),z.color,2);P.g.fillStyle=colors[2];P.g.fillText('D+ 緑',P.l+4,P.t+10);P.g.fillStyle=colors[1];P.g.fillText('D− 橙',P.l+4,P.t+23);if(!series.length){P.g.fillStyle=colors[0];P.g.fillText('導通枝なし',P.l+4,P.t+39);}}
+function renderIV(){if(!result)return;const P=plot('iv'),p=result.params.bands?.[activeBand]??result.params,b=p.branches,series=p.topology==='amp'?[]:[['pos',colors[2]],['neg',colors[1]]].filter(([s])=>b[s].length).map(([s,color])=>({m:C.stringModel(b[s]),color})),lo=-9,hi=-1,xmax=Math.max(1.5,...series.map(z=>z.m.forwardV(10**hi)*1.08)),X=x=>P.l+x/xmax*(P.r-P.l),Y=i=>P.b-(Math.log10(i)-lo)/(hi-lo)*(P.b-P.t);axes(P,linTicks(0,xmax,4),[[-9,'1 nA'],[-6,'1 µA'],[-3,'1 mA'],[-2,'10 mA'],[-1,'100 mA']].map(([e,s])=>[10**e,s]),X,Y);for(const z of series)line(P,Array.from({length:401},(_,i)=>{const c=10**(lo+(hi-lo)*i/400);return [X(z.m.forwardV(c)),Y(c)];}),z.color,2);P.g.fillStyle=colors[2];P.g.fillText('D+ 緑',P.l+4,P.t+10);P.g.fillStyle=colors[1];P.g.fillText('D− 橙',P.l+4,P.t+23);if(!series.length){P.g.fillStyle=colors[0];P.g.fillText('導通枝なし',P.l+4,P.t+39);}}
 function renderWave(){if(!result)return;const P=plot('wave'),c=Number($('channel').value),rate=input.rate,st=Math.min(input.ch[0].length-1,Math.round(Number($('position').value)*rate)),ms=Number($('span').value),n=Math.min(input.ch[0].length-st,Math.max(1,Math.round(rate*ms/1000))),data=allChannels().map(ch=>ch[c]);let yMax=.1;for(const a of data)for(let i=st;i<st+n;i++)yMax=Math.max(yMax,Math.abs(a[i])*1.07);const X=i=>P.l+i/Math.max(1,n-1)*(P.r-P.l),Y=y=>P.b-(y+yMax)/(2*yMax)*(P.b-P.t);axes(P,linTicks(0,Math.max(1,n-1),4,x=>fmt(x/rate*1000,1)+'ms'),linTicks(-yMax,yMax,4),X,Y);data.forEach((a,j)=>{const count=Math.floor(P.r-P.l);if(n<=count*2){line(P,Array.from({length:n},(_,i)=>[X(i),Y(a[st+i])]),colors[j],1.5);}else{let pts=[];for(let k=0;k<count;k++){let i0=Math.floor(k*n/count),i1=Math.max(i0+1,Math.floor((k+1)*n/count)),lo=Infinity,hi=-Infinity;for(let i=i0;i<i1;i++){lo=Math.min(lo,a[st+i]);hi=Math.max(hi,a[st+i]);}pts.push([X(i0),Y(lo)],[X(i0),Y(hi)]);}line(P,pts,colors[j],1);}});$('posValue').textContent=(st/rate).toFixed(3)+' s';}
 function renderSpectrum(){const P=plot('spectrum');if(!analysis)return;const hi=input.rate/2,lo=20,min=-110,max=Math.max(0,Math.ceil(Math.max(...analysis.map(a=>a?db(Math.max(...a.spec)):-110))/10)*10),X=f=>P.l+Math.log(f/lo)/Math.log(hi/lo)*(P.r-P.l),Y=v=>P.b-(v-min)/(max-min)*(P.b-P.t);axes(P,[20,100,1000,10000,20000,50000].filter(f=>f<hi*.58).map(f=>[f,f>=1000?f/1000+'k':String(f)]).concat([[hi,(hi/1000).toFixed(1)+'k']]),linTicks(min,max,5,x=>fmt(x,0)),X,Y);analysis.forEach((a,j)=>{if(!a)return;let bins=new Map();for(let i=1;i<a.spec.length;i++){let f=i*a.df;if(f<lo)continue;let x=Math.round(X(f)),v=db(a.spec[i]);bins.set(x,Math.max(v,bins.get(x)??-Infinity));}line(P,Array.from(bins,([x,v])=>[x,Y(Math.max(min,v))]),colors[j],1.4);});}
 function harmonicDb(a,h){if(!a||a.harmonics[h]==null||a.harmonics[0]<=1e-10)return null;return db(a.harmonics[h]/a.harmonics[0]);}
@@ -294,7 +430,7 @@ for(const id of ['splitLo','splitHi','bandMix','bandDelay','bandBypass','bandMut
 function renderFeedback(p){const off=busy||p.topology==='passive';$('cfPF').disabled=$('cgNF').disabled=off;const f=p.cfPF?1/(2*Math.PI*p.rf*p.cfPF*1e-12):0,g=p.cgNF?1/(2*Math.PI*p.rg*p.cgNF*1e-9):0;$('feedbackInfo').textContent=(p.topology==='passive'?'受動回路では無効（設定保持）':'Cf 高域側: '+(f?fmt(f,1)+' Hz':'なし')+' / Cg 低域側: '+(g?fmt(g,1)+' Hz':'なし'))+'。理想小信号の折点目安。';}
 
 // The same circuit is edited in BUILD and played through the three controls in PLAY.
-let pedalView=true,knobPending=false;
+let pedalView=true;
 
 let buildPage='overview';
 const buildSections=Array.from(document.querySelectorAll('#benchGrid > div > section'));
@@ -309,22 +445,117 @@ function showBuildPage(page,scroll=true){
  if(visible){renderOverview();if(scroll)window.scrollTo(0,0);if(result&&!dirty&&['analysis','all'].includes(page))requestAnimationFrame(()=>{renderTransfer();renderIV();renderAnalysis();});}
 }
 function overviewRC(p,k){return !p[k+'Tone']||p[k+'Tone']==='off'?'バイパス':(p[k+'Tone']==='lp'?'LPF':'HPF')+' · '+ohms(p[k+'R'])+' / '+p[k+'C']+' nF · '+fmt(C.toneCutoff(p[k+'R'],p[k+'C']),0)+' Hz';}
-function overviewRow(card,title,value){const row=document.createElement('div');row.className='overview-row';for(const s of [title,value]){const span=document.createElement('span');span.textContent=s;row.append(span);}card.append(row);}
+const blockFields={
+ source:['file','kind','demoFreq','demoAmp','demoDynamics','demo'],
+ route:['routing','splitLo','splitHi'],
+ input:['vfs','drive','os'],
+ pre:['preTone','preR','preC','preInfo'],post:['postTone','postR','postC','postInfo'],
+ layout:['preset','topology'],amp:['opamp','gbw','slew','a0db'],
+ power:['supplyMode','supply','headroom','powerInfo'],
+ feedback:['rf','rg','cfPF','cgNF','feedbackInfo'],resistor:['r'],
+ pos:['branchFields'],neg:['branchFields'],
+ mix:['bandMix','bandDelay','bandMute','bandBypass','bandInvert','bandLimit'],
+ output:['pedalLink','pedalToneC','pedalToneR','benchPedalInfo']
+};
+let blockSelection=null;
+function blockButton(key,title,detail,band){
+ const button=document.createElement('button');
+ button.type='button';button.className='map-block';button.dataset.block=key;
+ if(band!=null)button.dataset.band=String(band);
+ const name=document.createElement('strong'),value=document.createElement('span');
+ name.textContent=title;value.textContent=detail;
+ button.append(name,value);button.disabled=busy;return button;
+}
+function selectBlock(button){
+ if(busy||blockSelection)return;
+ const key=button.dataset.block,band=button.dataset.band;
+ if(band!=null&&$('routing').value==='multi'&&Number(band)!==activeBand){
+  const next=Number(band);
+  bandConfigs[activeBand]=captureEditor();activeBand=next;loadEditor(bandConfigs[next]);
+  renderCircuit(params());renderFit(params());renderOverview();
+ }
+ const title=button.querySelector('strong').textContent;
+ $('blockTitle').textContent=(band!=null&&$('routing').value==='multi'?bandNames[activeBand]+' / ':'')+title;
+ const fieldBox=$('blockFields');fieldBox.dataset.block=key;
+ blockSelection={key,band,slots:[]};
+ for(const id of blockFields[key]){
+  const control=$(id),node=control.closest('label')||control;
+  const marker=document.createComment(id);
+  node.before(marker);blockSelection.slots.push({node,marker});
+  fieldBox.append(node);
+ }
+ syncBlockDialog();
+ $('blockDialog').showModal();
+}
+function syncBlockDialog(){
+ if(blockSelection?.key==='route'){
+  for(const id of ['splitLo','splitHi'])$(id).closest('label').hidden=$('routing').value!=='multi';
+ }
+}
+function finishBlock(){
+ if(!blockSelection)return;
+ const {key,band,slots}=blockSelection;
+ for(const {node,marker} of slots){node.hidden=false;marker.replaceWith(node);}
+ blockSelection=null;renderOverview();
+ const selector='[data-block="'+key+'"]'+(band==null?'':'[data-band="'+band+'"]');
+ $('buildOverview').querySelector(selector)?.focus({preventScroll:true});
+}
+function bandCard(p,band,range,multi,pedal){
+ const actual=C.pedalEffective({...p,pedal});
+ const card=document.createElement('article');card.className='overview-card'+(multi&&band===activeBand?' is-active':'');
+ const head=document.createElement('div');head.className='overview-card-head';
+ const name=document.createElement('strong');name.textContent=multi?bandNames[band]+' · '+range:'歪み回路';
+ const edit=document.createElement('button');edit.textContent='編集';edit.disabled=busy;
+ edit.onclick=()=>{
+  if(multi&&band!==activeBand){$('bandSelect').value=String(band);$('bandSelect').dispatchEvent(new Event('change'));}
+  showBuildPage('circuit');
+ };
+ head.append(name,edit);card.append(head);
+ const block=(key,title,value)=>blockButton(key,title,value,band);
+ const type={passive:'受動クリップ',feedback:'帰還クリップ',post:'後段クリップ',amp:'増幅のみ'}[p.topology];
+ card.append(block('layout','回路方式',type),block('input','入力換算',p.vfs+' V/FS · '+actual.drive+' dB · '+p.os+'×'),block('pre','前段RC',overviewRC(p,'pre')));
+ const stage=document.createElement('div');stage.className='map-stage';
+ if(p.topology!=='passive'){
+  stage.append(block('amp','増幅器',C.OPAMPS[p.opamp].name),block('power','電源',p.supplyMode==='dual'?'±'+p.supply+' V':p.supply*2+' V 単電源'));
+  const feedback=document.createElement('div');feedback.className='map-network';
+  const label=document.createElement('span');label.textContent='増幅器の帰還回路';feedback.append(label);
+  feedback.append(block('feedback','抵抗・コンデンサ','Rf '+ohms(p.rf)+(actual.rf!==p.rf?' → '+ohms(actual.rf):'')+' / Rg '+ohms(p.rg)+' · Cf '+p.cfPF+' pF / Cg '+p.cgNF+' nF'));
+  if(p.topology==='feedback')diodeBlocks(feedback);
+  stage.append(feedback);card.append(stage);
+ }
+ function diodeBlocks(parent){
+  const pair=document.createElement('div');pair.className='map-pair';
+  pair.append(block('pos','正方向 D＋',branchLabel(p.branches.pos)),block('neg','負方向 D−',branchLabel(p.branches.neg)));parent.append(pair);
+ }
+ if(p.topology==='passive'||p.topology==='post'){
+  const clip=document.createElement('div');clip.className='map-network';
+  const title=document.createElement('span');title.textContent=p.topology==='post'?'増幅後のクリップ回路':'受動クリップ回路';
+  clip.append(title,block('resistor','直列抵抗 R',ohms(p.r)));diodeBlocks(clip);card.append(clip);
+ }
+ card.append(block('post','後段RC',overviewRC(p,'post')));
+ if(multi)card.append(block('mix','合成前の調整',[
+  p.mute?'ミュート':p.bypass?'回路バイパス':'処理ON',p.mixDb+' dB',p.invert?'逆相':'正相',p.delayMs+' ms',p.limit?'帯域再制限':'倍音保持'
+ ].join(' · ')));
+ return card;
+}
 function renderOverview(){
  if(!$('buildOverview')||$('buildOverview').hidden)return;
- const out=$('overviewBands');out.replaceChildren();$('overviewError').textContent='';$('overviewInput').textContent=input?$('info').textContent+' · '+$('os').value+'×（編集中の回路）':'音源なし';
- try{const multi=$('routing').value==='multi',current=captureEditor(),pedal=pedalSettings(),bands=multi?bandConfigs.map((b,i)=>i===activeBand?current:b):[current],lo=Number($('splitLo').value),hi=Number($('splitHi').value);
-  $('overviewRouting').textContent=multi?'3帯域分割 · '+lo+' / '+hi+' Hz · 各帯域を独立処理':'単一回路';
-  bands.forEach((p,i)=>{const actual=C.pedalEffective({...p,pedal}),card=document.createElement('article');card.className='overview-card'+(!multi||i===activeBand?' is-active':'');const h=document.createElement('div');h.className='overview-card-head';const name=document.createElement('strong');name.textContent=multi?bandNames[i]+' · '+[lo+' Hz以下',lo+'–'+hi+' Hz',hi+' Hz以上'][i]:'歪み回路';const edit=document.createElement('button');edit.textContent='編集';edit.disabled=busy;edit.onclick=()=>{if(busy)return;if(multi&&i!==activeBand){$('bandSelect').value=String(i);$('bandSelect').dispatchEvent(new Event('change'));}showBuildPage('circuit');};h.append(name,edit);card.append(h);
-  overviewRow(card,'前段RC',overviewRC(p,'pre'));
-  const topology={passive:'直列R＋対地クリップ',feedback:'帰還クリップ',post:'後段クリップ',amp:'クリップなし'}[p.topology];
-  overviewRow(card,'増幅・歪み',p.topology==='passive'?topology+' · R '+ohms(p.r):C.OPAMPS[p.opamp].name+' · '+topology+' · '+(p.supplyMode==='dual'?'±'+p.supply:p.supply*2)+' V');
-  if(p.topology!=='passive'){overviewRow(card,'抵抗', 'Rg '+ohms(p.rg)+' / Rf '+ohms(p.rf)+(actual.rf!==p.rf?' → '+ohms(actual.rf):'')+(p.topology==='post'?' / R '+ohms(p.r):''));overviewRow(card,'帰還C','Cf '+p.cfPF+' pF / Cg '+p.cgNF+' nF（0＝なし）');}
-  if(p.topology!=='amp'){overviewRow(card,'D＋',branchLabel(p.branches.pos));overviewRow(card,'D−',branchLabel(p.branches.neg));}else overviewRow(card,'D＋ / D−','クリップなし');
-  overviewRow(card,'入力換算',p.vfs+' V/FS · '+actual.drive+' dB · '+p.os+'×');overviewRow(card,'後段RC',overviewRC(p,'post'));
-  if(multi)overviewRow(card,'合成',[p.mute?'ミュート':p.bypass?'回路バイパス':'処理ON',p.mixDb+' dB',p.invert?'逆相':'正相',p.delayMs+' ms',p.limit?'帯域再制限':'倍音保持'].join(' · '));out.append(card);});
-  const toneR=C.pedalToneR(pedal.tone,pedal.toneR);$('overviewOutput').textContent=pedal.enabled?'DRIVE '+(pedal.drive/10).toFixed(1)+' · TONE '+(pedal.tone/10).toFixed(1)+' · LEVEL '+(pedal.level/10).toFixed(1)+' / C '+pedal.toneC+' nF / '+(toneR?'fc '+fmt(C.toneCutoff(toneR,pedal.toneC),0)+' Hz':'TONEバイパス'):'ペダルつまみ未適用（回路の設定値で処理）';
- }catch(e){out.replaceChildren();$('overviewRouting').textContent='設定確認';$('overviewOutput').textContent='—';$('overviewError').textContent=e.message;}
+ syncBlockDialog();
+ const out=$('overviewBands');$('overviewError').textContent='';
+ $('overviewInput').textContent=input?$('info').textContent:'音源なし';
+ const multi=$('routing').value==='multi',lo=Number($('splitLo').value),hi=Number($('splitHi').value);
+ $('overviewRouting').textContent=multi?'低・中・高の並列回路 · '+lo+' / '+hi+' Hz':'単一回路';
+ $('mapSum').hidden=!multi;out.dataset.multi=String(multi);
+ try{
+  const current=captureEditor(),pedal=pedalSettings(),bands=multi?bandConfigs.map((b,i)=>i===activeBand?current:b):[current];
+  if(multi)C.validateBands({bands,splitLo:lo,splitHi:hi},input?.rate??48000);
+  const ranges=[lo+' Hz以下',lo+'–'+hi+' Hz',hi+' Hz以上'];
+  out.replaceChildren(...bands.map((p,i)=>bandCard(p,i,ranges[i],multi,pedal)));
+  const toneR=C.pedalToneR(pedal.tone,pedal.toneR);
+  $('overviewOutput').textContent=pedal.enabled?'TONE '+(pedal.tone/10).toFixed(1)+(toneR?' · '+fmt(C.toneCutoff(toneR,pedal.toneC),0)+' Hz':' · バイパス')+' / LEVEL '+(pedal.level/10).toFixed(1):'ペダルつまみ未適用';
+ }catch(e){$('overviewError').textContent=e.message;}
+ $('blockError').textContent=$('overviewError').textContent;
+ for(const button of $('buildOverview').querySelectorAll('[data-block]'))button.disabled=busy;
 }
 function dockRefresh(){
  if(!$('dock'))return;
@@ -350,6 +581,12 @@ function chooseDockSample(kind){
  newDemo().then(()=>pedalRefresh());
 }
 function setupBuildNavigation(){
+ $('buildOverview').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-block]');
+  if(button)try{selectBlock(button);}catch(e){$('overviewError').textContent=e.message;}
+ });
+ $('blockDone').onclick=()=>$('blockDialog').close();
+ $('blockDialog').addEventListener('close',finishBlock);
  $('dockSample').onclick=openSampleDialog;$('closeSample').onclick=()=>$('sampleDialog').close();
  document.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>chooseDockSample(b.dataset.sample));
  $('sampleDialog').addEventListener('click',e=>{if(e.target!==$('sampleDialog'))return;const r=$('sampleDialog').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('sampleDialog').close();});
@@ -366,13 +603,52 @@ function drawPots(){const p=pedalSettings();for(const k of pots){const v=+$('pot
  const r=C.pedalToneR(p.tone,p.toneR);$('mapTone').textContent=r?'fc '+(C.toneCutoff(r,p.toneC)/1000).toFixed(2)+' kHz':'RC バイパス';$('mapLevel').textContent=p.level?p.level+'% / '+dbstr(db(p.level/100))+' dB':'無音';
  try{const b=params(),actual=C.pedalEffective({...b,pedal:{...p,enabled:true}}),multi=$('routing').value==='multi';$('mapDrive').textContent=multi?'各帯域の増幅設定':b.topology==='passive'?dbstr(actual.drive)+' dB':'Rf '+ohms(actual.rf);$('pedalCircuit').textContent=multi?'3 BAND / 独立回路':(b.topology==='passive'?'DIODE CLIP':C.OPAMPS[b.opamp].name+' / '+(b.topology==='feedback'?'FEEDBACK':b.topology==='post'?'POST CLIP':'AMP'))+' · '+(b.topology==='passive'?'受動回路':(2*b.supply).toFixed(1)+' V')+' · '+(b.topology==='amp'?'クリップなし':branchLabel(b.branches.pos)+' / '+branchLabel(b.branches.neg));$('benchPedalInfo').textContent=(p.enabled?'適用中：':'未適用：')+'DRIVE '+(p.drive/10).toFixed(1)+' · TONE '+(p.tone/10).toFixed(1)+' · LEVEL '+(p.level/10).toFixed(1)+'。組立欄は基準部品値、試聴・保存は操作後の値。';}catch(e){$('mapDrive').textContent='回路設定を確認';$('pedalCircuit').textContent='設定値を確認してください';}renderOverview();
 }
-function pedalRefresh(){if(!$('pedalView'))return;const ok=!!result&&!dirty&&!busy;$('pedalSource').textContent=$('info').textContent;$('pedalStatus').textContent=$('status').textContent+(busy&&playing?'（前の音で再生中）':'');$('pedalStatus').className=$('status').className+' pedal-status';$('pedalProgress').hidden=!busy;$('pedalProgress').value=$('progress').value;$('pedalPlay').disabled=!playing&&!ok;$('pedalStop').disabled=!playing&&!input;$('pedalLong').disabled=$('pedalFile').disabled=$('pedalApply').disabled=$('pedalReset').disabled=$('pedalLink').disabled=busy;$('viewBench').disabled=$('viewPedal').disabled=busy;$('pedalQuality').disabled=$('pedalSample').disabled=$('pedalToneC').disabled=$('pedalToneR').disabled=busy;$('pedalQuality').value=$('os').value;$('pedalSample').value=demoKind?.startsWith('clav')?demoKind:'other';$('pedalSeek').disabled=!playing&&!ok;$('pedalLoop').disabled=!input;$('pedalStomp').disabled=!result||(!playing&&!ok);for(const k of pots){$('pot'+k).disabled=busy;$('dial'+k).style.opacity=busy?'.55':'1';}const on=mode!=='dry';$('pedalLed').classList.toggle('on',on);$('pedalStomp').setAttribute('aria-pressed',String(on));$('pedalOnText').textContent=on?'EFFECT ON':'BYPASS';$('pedalLoop').checked=$('loop').checked;$('pedalSafe').textContent=result?'試聴保護：共通減衰 '+dbstr(db(listenFactors().safe))+' dB（PLAYではRMS合わせなし）':'';dockRefresh();}
-function switchView(to,auto=true){if(busy)return;pedalView=to==='pedal';$('pedalView').hidden=!pedalView;showBuildPage(buildPage,false);$('viewPedal').setAttribute('aria-pressed',String(pedalView));$('viewBench').setAttribute('aria-pressed',String(!pedalView));if(pedalView){$('match').checked=false;if(!$('pedalLink').checked){$('pedalLink').checked=true;markDirty(true);}if(mode==='A')selectMode('B');applyGains();drawPots();if(auto&&dirty&&input)run({keepPlayback:true});}else{drawPots();}window.scrollTo(0,0);pedalRefresh();}
-function applyPots(){if(busy||!input)return;knobPending=false;$('pedalLink').checked=true;drawPots();markDirty(true);run({keepPlayback:true});}
-function levelCanUpdate(){if(!result||dirty||busy||!result.params.pedal?.enabled)return false;const p=pedalSettings(),old=result.params.pedal;return p.drive===old.drive&&p.tone===old.tone&&p.toneC===old.toneC&&p.toneR===old.toneR;}
-function previewLevel(){if(!levelCanUpdate())return;const level=+$('potLevel').value;result.playLevel[2]=level;if(!result.reference)result.playLevel[1]=level;applyGains();}
-function commitLevel(){if(!levelCanUpdate()){applyPots();return;}const level=+$('potLevel').value;result.params={...result.params,pedal:{...result.params.pedal,level}};result.B=C.pedalScale(result.playRaw[2],level);if(!result.reference)result.A=C.pedalScale(result.playRaw[1],level);result.playLevel[2]=level;if(!result.reference)result.playLevel[1]=level;result.stats=[input.ch,result.A,result.B].map(C.stats);applyGains();renderCurrent();if(!pedalView){renderTransfer();renderAnalysis();}pedalRefresh();setStatus('処理完了。LEVELを反映（回路再計算なし）。','good');}
-for(const k of pots){const range=$('pot'+k),dial=$('dial'+k);range.addEventListener('input',()=>{drawPots();if(k==='Level')previewLevel();else knobPending=true;});range.addEventListener('change',()=>{if(k==='Level')commitLevel();else if(knobPending)applyPots();});let start=null;dial.addEventListener('pointerdown',e=>{if(busy||range.disabled||e.button!==0)return;e.preventDefault();start={id:e.pointerId,x:e.clientX,y:e.clientY,v:+range.value};dial.setPointerCapture(e.pointerId);});dial.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;const v=Math.max(0,Math.min(100,Math.round(start.v+(start.y-e.clientY+e.clientX-start.x)*.75)));if(v!==+range.value){range.value=v;range.dispatchEvent(new Event('input',{bubbles:true}));}});const end=e=>{if(!start||e.pointerId!==start.id)return;const changed=start.v!==+range.value;start=null;if(changed)range.dispatchEvent(new Event('change',{bubbles:true}));};dial.addEventListener('pointerup',end);dial.addEventListener('pointercancel',end);dial.addEventListener('lostpointercapture',end);}
+function pedalRefresh(){if(!$('pedalView'))return;const ok=!!result&&!dirty&&!busy;$('pedalSource').textContent=$('info').textContent;$('pedalStatus').textContent=$('status').textContent+(busy&&playing?'（前の音で再生中）':'');$('pedalStatus').className=$('status').className+' pedal-status';$('pedalProgress').hidden=!busy;$('pedalProgress').value=$('progress').value;$('pedalPlay').disabled=!playing&&!ok;$('pedalStop').disabled=!playing&&!input;$('pedalLong').disabled=$('pedalFile').disabled=$('pedalApply').disabled=$('pedalReset').disabled=$('pedalLink').disabled=busy;$('viewBench').disabled=$('viewPedal').disabled=busy;$('pedalQuality').disabled=$('pedalSample').disabled=$('pedalToneC').disabled=$('pedalToneR').disabled=busy;$('pedalQuality').value=$('os').value;$('pedalSample').value=demoKind?.startsWith('clav')?demoKind:'other';$('pedalSeek').disabled=!playing&&!ok;$('pedalLoop').disabled=!input;$('pedalStomp').disabled=!result||(!playing&&!ok);for(const k of pots){const locked=busy&&!potRender;$('pot'+k).disabled=locked;$('dial'+k).style.opacity=locked?'.55':'1';}const on=mode!=='dry';$('pedalLed').classList.toggle('on',on);$('pedalStomp').setAttribute('aria-pressed',String(on));$('pedalOnText').textContent=on?'EFFECT ON':'BYPASS';$('pedalLoop').checked=$('loop').checked;$('pedalSafe').textContent=result?'試聴保護：共通減衰 '+dbstr(db(listenFactors().safe))+' dB（PLAYではRMS合わせなし）':'';dockRefresh();}
+function switchView(to,auto=true){if(busy)return;if(auto&&pedalView&&to==='bench')buildPage='overview';pedalView=to==='pedal';$('pedalView').hidden=!pedalView;showBuildPage(buildPage,false);$('viewPedal').setAttribute('aria-pressed',String(pedalView));$('viewBench').setAttribute('aria-pressed',String(!pedalView));if(pedalView){$('match').checked=false;if(!$('pedalLink').checked){$('pedalLink').checked=true;markDirty(true);}if(mode==='A')selectMode('B');applyGains();drawPots();if(auto&&dirty&&input)run({keepPlayback:true});}else{drawPots();}window.scrollTo(0,0);pedalRefresh();}
+async function applyPots(){
+ clearTimeout(potTimer);potTimer=0;
+ if(!input||(!potRender&&busy))return;
+ if(potRender){potQueued=true;return;}
+ potRender=true;
+ try{
+  do{
+   potQueued=false;
+   $('pedalLink').checked=true;
+   drawPots();markDirty(true);
+   await run({keepPlayback:true});
+  }while(potQueued&&(result?.params?.pedal?.drive!==+$('potDrive').value||result?.params?.pedal?.tone!==+$('potTone').value));
+ }finally{potRender=false;pedalRefresh();}
+}
+function schedulePotUpdate(){
+ if(!playing)return;
+ if(potRender){potQueued=true;return;}
+ if(!potTimer)potTimer=setTimeout(applyPots,85);
+}
+function setAudibleLevel(level){
+ result.playLevel[2]=level;
+ if(!result.reference)result.playLevel[1]=level;
+}
+function previewLevel(){
+ if(!result?.params.pedal?.enabled || (!potRender&&(dirty||busy)))return;
+ setAudibleLevel(+$('potLevel').value);
+ applyGains();
+}
+function storeLevel(level){
+ result.params={...result.params,pedal:{...result.params.pedal,level}};
+ result.B=C.pedalScale(result.playRaw[2],level);
+ if(!result.reference)result.A=C.pedalScale(result.playRaw[1],level);
+ setAudibleLevel(level);
+ result.stats=[input.ch,result.A,result.B].map(C.stats);
+}
+function commitLevel(){
+ if(potRender){previewLevel();return;}
+ if(!result?.params.pedal?.enabled||dirty||busy){applyPots();return;}
+ storeLevel(+$('potLevel').value);
+ applyGains();renderCurrent();
+ if(!pedalView){renderTransfer();renderAnalysis();}
+ pedalRefresh();setStatus('処理完了。LEVELを反映（回路再計算なし）。','good');
+}
+for(const k of pots){const range=$('pot'+k),dial=$('dial'+k);range.addEventListener('input',()=>{drawPots();if(k==='Level')previewLevel();else schedulePotUpdate();});range.addEventListener('change',()=>{if(k==='Level')commitLevel();else if(potTimer||!result?.params.pedal||result.params.pedal[k.toLowerCase()]!==+range.value||potRender)applyPots();});let start=null;dial.addEventListener('pointerdown',e=>{if(range.disabled||e.button!==0)return;e.preventDefault();start={id:e.pointerId,x:e.clientX,y:e.clientY,v:+range.value};dial.setPointerCapture(e.pointerId);});dial.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;const v=Math.max(0,Math.min(100,Math.round(start.v+(start.y-e.clientY+e.clientX-start.x)*.75)));if(v!==+range.value){range.value=v;range.dispatchEvent(new Event('input',{bubbles:true}));}});const end=e=>{if(!start||e.pointerId!==start.id)return;const changed=start.v!==+range.value;start=null;if(changed)range.dispatchEvent(new Event('change',{bubbles:true}));};dial.addEventListener('pointerup',end);dial.addEventListener('pointercancel',end);dial.addEventListener('lostpointercapture',end);}
 $('viewPedal').onclick=()=>switchView('pedal');$('viewBench').onclick=()=>{if(pedalView){switchView('bench');}else showBuildPage('overview');};$('pedalLink').onchange=()=>{drawPots();markDirty();};for(const id of ['pedalToneC','pedalToneR'])$(id).oninput=()=>{drawPots();markDirty();};$('pedalApply').onclick=applyPots;$('pedalReset').onclick=()=>{resetPots();applyPots();};$('pedalPlay').onclick=()=>{if(playing)pause();else play();pedalRefresh();};$('pedalStop').onclick=()=>{stop();pedalRefresh();};$('pedalStomp').onclick=()=>{selectMode(mode==='dry'?'B':'dry');pedalRefresh();};$('pedalSeek').oninput=()=>{$('seek').value=$('pedalSeek').value;$('seek').dispatchEvent(new Event('input'));};$('pedalLoop').onchange=()=>{$('loop').checked=$('pedalLoop').checked;$('loop').dispatchEvent(new Event('change'));};$('pedalFile').onclick=()=>$('file').click();$('pedalLong').onclick=()=>{$('pedalSample').value='clav-long';loadPedalSample('clav-long');};function loadPedalSample(kind){$('kind').value=kind;$('demoFreq').value=165;$('demoDynamics').disabled=false;newDemo().then(()=>{selectMode('B');pedalRefresh();});}$('pedalSample').onchange=()=>{if($('pedalSample').value!=='other')loadPedalSample($('pedalSample').value);};$('pedalQuality').onchange=()=>{const v=$('pedalQuality').value;$('os').value=v;try{if($('routing').value==='multi'){bandConfigs=bandConfigs.map(b=>({...b,os:Number(v)}));}}catch{}applyPots();};
 function bootPedal(){const bench=(location.hash==='#bench'||location.hash==='#bench-all')||new URLSearchParams(location.search).get('view')==='bench';if(bench){buildPage=new URLSearchParams(location.search).get('layout')==='all'||location.hash==='#bench-all'?'all':'overview';$('pedalLink').checked=false;switchView('bench',false);drawPots();newDemo();return;}$('pedalLink').checked=true;applyValues(C.PRESETS.od);$('os').value='1';$('preset').value='od';$('kind').value='clav-long';$('demoFreq').value=165;$('demoDynamics').disabled=false;$('loop').checked=true;$('match').checked=false;switchView('pedal',false);drawPots();newDemo().then(()=>{selectMode('B');pedalRefresh();});}
 
