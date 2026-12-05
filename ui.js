@@ -33,20 +33,23 @@ const ratKeys=['ratR2','ratC2','ratFilterR','ratFilterC'];
 let chosenSound=null;
 const liveVoices=new Set();
 const FADE_SECONDS=.12;
-let potRender=false,potQueued=false,potTimer=0,swapTimer=0,inputGainQueued=false;
+const RENDER_DELAY_MS=300;
+const supersededRender=Symbol('superseded render');
+const renderValues=new Map();
+let renderTimer=0,renderDue=0,liveRender=false,swapTimer=0;
 const db=x=>x>0?20*Math.log10(x):-Infinity, fmt=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—', dbstr=x=>x===-Infinity?'−∞':fmt(x,1), yieldUI=()=>new Promise(r=>setTimeout(r,0));
 function params(){const p={...C.DEFAULTS,branches:{pos:branches.pos.map(d=>({...d})),neg:branches.neg.map(d=>({...d}))}};for(const k of keys){if($(k).value.trim()==='')throw Error('空欄の特性値があります');p[k]=Number($(k).value);}p.supply/=2;for(const k of ['topology','opamp','supplyMode','preTone','postTone'])p[k]=$(k).value;for(const key of topologyKeys(p.topology))p[key]=$(key).valueAsNumber;return C.validate(p);}
 function setStatus(s,kind=''){ $('status').textContent=s;$('status').className='status '+kind;pedalRefresh();}
-function setBusy(v){busy=v;for(const b of document.querySelectorAll('[data-sounds]'))b.disabled=v;renderRouting();for(const id of ['file','demo','demoFreq','demoAmp','demoDynamics','inputGain','outputBoost','kind','reset','run','clearA',...selectors,...keys,...ratKeys,...tsKeys,...wahKeys])$(id).disabled=v;setBranchDisabled(v||$('topology').value==='amp');syncDemoControls();$('progress').hidden=!v;enable();pedalRefresh();if(!v){try{renderCircuit(params());}catch{}}renderOverview();}
+function setBusy(v){busy=v;for(const b of document.querySelectorAll('[data-sounds]'))b.disabled=v;renderRouting();for(const id of ['file','demo','demoFreq','demoAmp','demoDynamics','outputBoost','kind','reset','run','clearA',...selectors,...keys,...ratKeys,...tsKeys,...wahKeys])$(id).disabled=v;$('inputGain').disabled=$('inputGainReset').disabled=v&&!liveRender;setBranchDisabled(v||$('topology').value==='amp');syncDemoControls();$('progress').hidden=!v;enable();pedalRefresh();if(!v){try{renderCircuit(params());}catch{}}renderOverview();}
 function enable(){let ok=!!result&&!busy&&!dirty;for(const id of ['saveA','saveB','saveReport','play','stop','loop','match','seek','fromSeek','position','channel','span','f0','fftN','analyse','outFormat','exportLevel'])$(id).disabled=!ok;for(const b of document.querySelectorAll('[data-mode]'))b.disabled=!ok;$('pinA').disabled=!ok;$('clearA').disabled=busy||!reference;pedalRefresh();}
-function markDirty(keep=false){refreshSoundLabel();if(keep!==true)pause();dirty=true;enable();setStatus('設定が変更されました。再処理してください。','warn');$('current').textContent='設定変更後の処理待ち。グラフ・数値は前回処理結果です。';try{const p=params();renderFit(p);renderCircuit(p);}catch(e){$('officialCheck').textContent=e.message;}renderOverview();}
+function markDirty(keep=false){refreshSoundLabel();if(keep!==true){clearScheduledRender();pause();}dirty=true;enable();setStatus('設定が変更されました。再処理してください。','warn');$('current').textContent='設定変更後の処理待ち。グラフ・数値は前回処理結果です。';try{const p=params();renderFit(p);renderCircuit(p);}catch(e){$('officialCheck').textContent=e.message;}renderOverview();}
 function sourceIntent(){return {resume:playing,mode:input?mode:(pedalView?'B':'dry'),ticket:++sampleTicket};}
 async function renderSource(intent){
  await run();
  if(intent.resume&&intent.ticket===sampleTicket&&!dirty&&!busy&&!playing)await play();
 }
 function stopTransport(){sampleTicket++;stop();}
-function loadSource(obj,name,kind,sourceMode){clearTimeout(potTimer);potTimer=0;stop();input=obj;result=null;buffers=null;analysis=null;analysisState=null;dirty=true;filename=name;demoKind=kind;selectMode(sourceMode);$('info').textContent=`${name} / ${obj.rate.toLocaleString()} Hz / ${obj.ch.length===1?'mono':'stereo'} / ${(obj.ch[0].length/obj.rate).toFixed(3)} s${obj.bits?' / '+obj.bits+' bit':''}`;const length=obj.ch[0].length/obj.rate;$('seek').max=length;$('position').max=Math.max(0,length-1/obj.rate);$('position').value=Math.min(.25,length*.25);$('channel').innerHTML='<option value="0">L / mono</option>'+(obj.ch.length===2?'<option value="1">R</option>':'');$('saveStatus').textContent='';renderClock();enable();renderOverview();}
+function loadSource(obj,name,kind,sourceMode){clearScheduledRender();stop();input=obj;result=null;buffers=null;analysis=null;analysisState=null;dirty=true;filename=name;demoKind=kind;selectMode(sourceMode);$('info').textContent=`${name} / ${obj.rate.toLocaleString()} Hz / ${obj.ch.length===1?'mono':'stereo'} / ${(obj.ch[0].length/obj.rate).toFixed(3)} s${obj.bits?' / '+obj.bits+' bit':''}`;const length=obj.ch[0].length/obj.rate;$('seek').max=length;$('position').max=Math.max(0,length-1/obj.rate);$('position').value=Math.min(.25,length*.25);$('channel').innerHTML='<option value="0">L / mono</option>'+(obj.ch.length===2?'<option value="1">R</option>':'');$('saveStatus').textContent='';renderClock();enable();renderOverview();}
 async function newDemo(){if(busy)return;const intent=sourceIntent();try{
  const clip=recordings.get($('kind').value);
  if(clip){
@@ -56,14 +59,99 @@ async function newDemo(){if(busy)return;const intent=sourceIntent();try{
   await renderSource(intent);return;
  }
  let f=Number($('demoFreq').value),a=Number($('demoAmp').value);if(!Number.isFinite(f)||f<20||f>5000||!Number.isFinite(a)||a<.001||a>1)throw Error('検証信号の範囲: 20–5000 Hz、振幅0.001–1');let k=$('kind').value,d=Number($('demoDynamics').value)/100;if(k.startsWith('clav')&&(!Number.isFinite(d)||d<0||d>1))throw Error('強弱は0〜100%');const obj=C.demo(k,f,a,48000,d);loadSource(obj,`demo-${k}-${f}Hz`,k,intent.mode);if(k.startsWith('clav')){$('info').textContent+=' / 強弱 '+Math.round(d*100)+'%（合成クラビネット風）';$('position').value=.12;} $('f0').value=f;await renderSource(intent);}catch(e){setStatus(e.message,'warn');}}
-async function run(opts){if(busy||!input)return;const keep=opts?.keepPlayback===true;let p;try{p=projectParams();}catch(e){setStatus(e.message,'warn');return;}inputGainQueued=false;if(!keep){stop();result=null;buffers=null;}analysis=null;analysisState=null;setBusy(true);$('progress').value=0;setStatus('オフライン処理中…');await yieldUI();try{const update=v=>{$('progress').value=v;$('status').textContent=`オフライン処理中… ${Math.round(v*100)}%`;pedalRefresh();};const ref=reference?{...reference}:null;const r=await C.processAudio(input.ch,p,v=>update(v*(ref ? .5 : 1)),yieldUI,input.rate);const dry=r.dry??input.ch;let rawA=r.pedalRaw?.A??r.A,rawB=r.pedalRaw?.B??r.B,levelA=p.pedal?.enabled?100*C.outputGain(p.pedal):100,levelB=levelA;if(ref){const a=await C.processAudio(input.ch,ref,v=>update(.5+v*.5),yieldUI,input.rate);r.A=a.B;rawA=a.pedalRaw?.B??a.B;levelA=ref.pedal?.enabled?100*C.outputGain(ref.pedal):100;r.hardImax=a.imax;r.ampA=a.ampB;r.referenceBandMetrics=a.bandMetrics??null;r.reference=ref;}if(inputGainQueued)return;buffers=null;result={...r,playRaw:[dry,rawA,rawB],playLevel:[100,levelA,levelB],playRawStats:[dry,rawA,rawB].map(C.stats),stats:[dry,r.A,r.B].map(C.stats),version:C.VERSION};if(potRender && p.pedal && p.pedal.level!==+$("potLevel").value) storeLevel(+$("potLevel").value);
-if(keep&&playing) crossfadePlayback();
-dirty=false;updateAll();setStatus('処理完了。同じ入力からA/Bを生成しました。','good');}catch(e){dirty=true;setStatus('処理失敗: '+e.message,'warn');console.error(e);}finally{setBusy(false);if(inputGainQueued)await updateInputGain();}}
-$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const intent=sourceIntent();try{if(file.size>100000000)throw Error('ファイルサイズが100 MBを超えています');setBusy(true);setStatus('WAVを読み込み中…');let obj=C.parseWav(await file.arrayBuffer());loadSource(obj,file.name.replace(/\.wav$/i,''),null,intent.mode);setBusy(false);await renderSource(intent);}catch(err){setBusy(false);if(inputGainQueued)await updateInputGain();setStatus('読込失敗: '+err.message,'warn');}finally{e.target.value='';}});
+function clearScheduledRender(){
+ clearTimeout(renderTimer);
+ renderTimer=0;renderDue=0;
+}
+function armScheduledRender(){
+ clearTimeout(renderTimer);
+ if(!renderDue||busy)return;
+ renderTimer=setTimeout(()=>run({keepPlayback:true}),Math.max(0,renderDue-performance.now()));
+}
+function syncRenderValues(){
+ for(const control of renderValues.keys())renderValues.set(control,control.value);
+}
+function scheduleRender(){
+ syncRenderValues();
+ if(!input)return;
+ const first=!renderDue;
+ renderDue=performance.now()+RENDER_DELAY_MS;
+ dirty=true;
+ if(first){
+  enable();
+  setStatus('設定の反映待ち…','warn');
+ }
+ armScheduledRender();
+}
+async function run(opts){
+ if(busy||!input)return;
+ clearScheduledRender();
+ syncRenderValues();
+ const keep=opts?.keepPlayback===true;
+ let p;
+ try{p=projectParams();}catch(e){setStatus(e.message,'warn');return;}
+ if(!keep){stop();result=null;buffers=null;}
+ analysis=null;analysisState=null;
+ liveRender=keep;
+ setBusy(true);
+ $('progress').value=0;
+ setStatus('オフライン処理中…');
+ function checkCurrent(){if(renderDue)throw supersededRender;}
+ async function yieldRender(){
+  await yieldUI();
+  checkCurrent();
+ }
+ try{
+  await yieldRender();
+  const ref=reference?{...reference}:null;
+  let percent=-1;
+  function update(v){
+   $('progress').value=v;
+   const next=Math.round(v*100);
+   if(next===percent)return;
+   percent=next;
+   $('status').textContent='オフライン処理中… '+percent+'%';
+   pedalRefresh();
+  }
+  const r=await C.processAudio(input.ch,p,v=>update(v*(ref ? .5 : 1)),yieldRender,input.rate);
+  checkCurrent();
+  const dry=r.dry??input.ch;
+  let rawA=r.pedalRaw?.A??r.A;
+  const rawB=r.pedalRaw?.B??r.B,levelB=p.pedal?.enabled?100*C.outputGain(p.pedal):100;
+  let levelA=levelB;
+  if(ref){
+   const a=await C.processAudio(input.ch,ref,v=>update(.5+v*.5),yieldRender,input.rate);
+   checkCurrent();
+   r.A=a.B;
+   rawA=a.pedalRaw?.B??a.B;
+   levelA=ref.pedal?.enabled?100*C.outputGain(ref.pedal):100;
+   r.hardImax=a.imax;
+   r.ampA=a.ampB;
+   r.referenceBandMetrics=a.bandMetrics??null;
+   r.reference=ref;
+  }
+  buffers=null;
+  result={...r,playRaw:[dry,rawA,rawB],playLevel:[100,levelA,levelB],playRawStats:[dry,rawA,rawB].map(C.stats),stats:[dry,r.A,r.B].map(C.stats),version:C.VERSION};
+  if(p.pedal && p.pedal.level!==+$('potLevel').value)storeLevel(+$('potLevel').value);
+  if(keep&&playing)crossfadePlayback();
+  dirty=false;
+  updateAll();
+  setStatus('処理完了。同じ入力からA/Bを生成しました。','good');
+ }catch(e){
+  dirty=true;
+  if(e===supersededRender)setStatus('設定の反映待ち…','warn');
+  else{setStatus('処理失敗: '+e.message,'warn');console.error(e);}
+ }finally{
+  liveRender=false;
+  setBusy(false);
+  armScheduledRender();
+ }
+}
+$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const intent=sourceIntent();try{if(file.size>100000000)throw Error('ファイルサイズが100 MBを超えています');setBusy(true);setStatus('WAVを読み込み中…');let obj=C.parseWav(await file.arrayBuffer());loadSource(obj,file.name.replace(/\.wav$/i,''),null,intent.mode);setBusy(false);await renderSource(intent);}catch(err){setBusy(false);setStatus('読込失敗: '+err.message,'warn');}finally{e.target.value='';}});
 $('kind').onchange=()=>{const k=$('kind').value;syncDemoControls();if(recordings.has(k))return;if(k.startsWith('clav')&&Number($('demoFreq').value)===440)$('demoFreq').value=165;else if(!k.startsWith('clav')&&Number($('demoFreq').value)===165)$('demoFreq').value=440;};$('demo').onclick=()=>{const item=sampleMenu.get($('kind').value);if(item)lastSampleGroup=item.group;newDemo();};$('run').onclick=run;$('reset').onclick=()=>{chosenSound=null;resetOutputStage();resetPots(false);$('pedalToneC').value=4.7;$('pedalToneR').value=100000;$('pedalLink').checked=false;$('routing').value='single';bandConfigs=null;singleConfig=null;activeBand=0;renderRouting();applyValues(C.DEFAULTS);branches={pos:[C.part()],neg:[C.part()]};$('diode').value='';renderBranches();$('preset').value='passive';reference=null;refLabel();markDirty();};for(const k of [...keys,...ratKeys,...tsKeys,...wahKeys])$(k).addEventListener('input',markDirty);
 function applyValues(obj){for(const k of [...keys,...selectors,...ratKeys,...tsKeys,...wahKeys])if(k in obj)$(k).value=k==='supply'?2*obj[k]:obj[k];}
 function circuitChoiceChanged(){
- if(pedalView)applyPots();
+ if(pedalView)scheduleRender();
  else markDirty();
 }
 $('preset').onchange=()=>{
@@ -124,6 +212,7 @@ function syncPlaySupply(){
 }
 $('playSupply').onchange=()=>{
  $('supply').value=$('playSupply').value;
+ syncPlaySupply();
  circuitChoiceChanged();
 };
 
@@ -463,7 +552,7 @@ function dockRefresh(){
  $('stop').disabled=!input;$('play').disabled=!playing&&(!result||busy||dirty);$('run').disabled=busy||!input;
  $('pedalApply').disabled=busy||!input;$('dockSample').disabled=busy;
  for(const id of ['run','pedalApply'])$(id).classList.toggle('needs-update',dirty&&!busy);
- const status=$('status').textContent,state=busy?(status.startsWith('オフライン')?status.replace('オフライン処理中…','処理中'):'処理中'):status.startsWith('処理失敗')||status.startsWith('読込失敗')?status:dirty?('設定変更・音更新が必要'):playing?'再生中 · '+(mode==='dry'?'原音':mode):result?'更新済み · '+(mode==='dry'?'原音':mode):'準備中';
+ const status=$('status').textContent,state=busy?(status.startsWith('オフライン')?status.replace('オフライン処理中…','処理中'):'処理中'):status.startsWith('処理失敗')||status.startsWith('読込失敗')?status:dirty?(renderDue?'設定の反映待ち…':'設定変更・音更新が必要'):playing?'再生中 · '+(mode==='dry'?'原音':mode):result?'更新済み · '+(mode==='dry'?'原音':mode):'準備中';
  $('dockState').textContent=state;$('dockState').title=status;$('dockState').classList.toggle('warn',dirty&&!busy);
 }
 function dockClock(){const stamp=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;$('dockClock').textContent=stamp(position())+' / '+stamp(duration());}
@@ -589,13 +678,13 @@ $('inputGain').oninput=()=>{
  const gain=$('inputGain').valueAsNumber;
  $('inputGainReadout').textContent=(gain>0?'+':'')+gain+' dB';
 };
-async function updateInputGain(){
- if(busy){inputGainQueued=true;return;}
- inputGainQueued=false;
- markDirty(true);
- await run({keepPlayback:true});
+bindRenderChanges($('inputGain'));
+function bindRenderChanges(control){
+ renderValues.set(control,control.value);
+ const onEdit=()=>{if(renderValues.get(control)!==control.value)scheduleRender();};
+ control.addEventListener('input',onEdit);
+ control.addEventListener('change',onEdit);
 }
-$('inputGain').onchange=updateInputGain;
 function resetControl(control,value){
  if(control.value===String(value))return;
  control.value=value;
@@ -651,7 +740,7 @@ function drawPots(){const p=pedalSettings();for(const k of pots){const v=+$('pot
  if(!multi&&b.topology==='ts9')$('mapTone').textContent='TS TONE '+fmt(actual.tsTone,0)+'%';
  $('pedalCircuit').textContent=(multi?bandNames[activeBand]+' · ':'')+(b.topology==='passive'?'対地クリップ':C.OPAMPS[b.opamp].name+' / '+(b.topology==='feedback'?'帰還クリップ':b.topology==='post'?'後段クリップ':b.topology==='rat'?'RAT型':b.topology==='ts9'?'TS-9風':b.topology==='wah'?'オートワウ':'非反転増幅'))+' · '+(b.topology==='passive'?'受動回路':voltageLabel(2*b.supply,b.supplyMode==='dual'))+' · '+(b.topology==='amp'?'クリップなし':branchLabel(b.branches.pos)+' / '+branchLabel(b.branches.neg));$('benchPedalInfo').textContent=(p.enabled?'適用中：':'未適用：')+'DRIVE '+(p.drive/10).toFixed(1)+' · TONE '+(p.tone/10).toFixed(1)+' · LEVEL '+(p.level/10).toFixed(1)+'。組立欄は基準部品値、試聴・保存は操作後の値。';}catch(e){$('mapDrive').textContent='回路設定を確認';$('pedalCircuit').textContent='設定値を確認してください';}refreshSoundLabel();renderOverview();
 }
-function pedalRefresh(){if(!$('pedalView'))return;const ok=!!result&&!dirty&&!busy;$('pedalSource').textContent=$('info').textContent;$('pedalStatus').textContent=$('status').textContent+(busy&&playing?'（前の音で再生中）':'');$('pedalStatus').className=$('status').className+' pedal-status';$('pedalProgress').hidden=!busy;$('pedalProgress').value=$('progress').value;$('pedalPlay').disabled=!playing&&!ok;$('pedalStop').disabled=!playing&&!input;$('pedalLong').disabled=$('pedalFile').disabled=$('pedalApply').disabled=$('pedalReset').disabled=$('pedalLink').disabled=busy;$('viewBench').disabled=$('viewPedal').disabled=busy;$('pedalQuality').disabled=$('pedalSample').disabled=$('pedalToneC').disabled=$('pedalToneR').disabled=busy;if($('routing').value==='single'&&dedicatedTone($('topology').value))$('pedalToneR').disabled=$('pedalToneC').disabled=true;$('pedalQuality').value=$('os').value;$('pedalSample').value=sampleMenu.has(demoKind)?demoKind:'other';$('prevSample').disabled=$('nextSample').disabled=busy;const currentSample=sampleMenu.get(demoKind)?.short||filename;$('dockSourceName').textContent=currentSample;$('dockSample').setAttribute('aria-label','音源・サンプルを選択：'+currentSample);$('pedalSeek').disabled=!playing&&!ok;$('pedalLoop').disabled=!input;$('pedalStomp').disabled=!result||(!playing&&!ok);for(const k of pots){const locked=busy&&!potRender;$('pot'+k).disabled=locked;$('dial'+k).style.opacity=locked?'.55':'1';}const on=mode!=='dry';$('pedalLed').classList.toggle('on',on);$('pedalStomp').setAttribute('aria-pressed',String(on));$('pedalOnText').textContent=on?'EFFECT ON':'BYPASS';$('pedalLoop').checked=$('loop').checked;if(result&&pedalView){
+function pedalRefresh(){if(!$('pedalView'))return;const ok=!!result&&!dirty&&!busy;$('pedalSource').textContent=$('info').textContent;$('pedalStatus').textContent=$('status').textContent+(busy&&playing?'（前の音で再生中）':'');$('pedalStatus').className=$('status').className+' pedal-status';$('pedalProgress').hidden=!busy;$('pedalProgress').value=$('progress').value;$('pedalPlay').disabled=!playing&&!ok;$('pedalStop').disabled=!playing&&!input;$('pedalLong').disabled=$('pedalFile').disabled=$('pedalApply').disabled=$('pedalReset').disabled=$('pedalLink').disabled=busy;$('viewBench').disabled=$('viewPedal').disabled=busy;$('pedalQuality').disabled=$('pedalSample').disabled=$('pedalToneC').disabled=$('pedalToneR').disabled=busy;if($('routing').value==='single'&&dedicatedTone($('topology').value))$('pedalToneR').disabled=$('pedalToneC').disabled=true;$('pedalQuality').value=$('os').value;$('pedalSample').value=sampleMenu.has(demoKind)?demoKind:'other';$('prevSample').disabled=$('nextSample').disabled=busy;const currentSample=sampleMenu.get(demoKind)?.short||filename;$('dockSourceName').textContent=currentSample;$('dockSample').setAttribute('aria-label','音源・サンプルを選択：'+currentSample);$('pedalSeek').disabled=!playing&&!ok;$('pedalLoop').disabled=!input;$('pedalStomp').disabled=!result||(!playing&&!ok);for(const k of pots){const locked=busy&&!liveRender;$('pot'+k).disabled=locked;$('dial'+k).style.opacity=locked?'.55':'1';}const on=mode!=='dry';$('pedalLed').classList.toggle('on',on);$('pedalStomp').setAttribute('aria-pressed',String(on));$('pedalOnText').textContent=on?'EFFECT ON':'BYPASS';$('pedalLoop').checked=$('loop').checked;if(result&&pedalView){
  const {safe,matched}=listenFactors();
  const adjustment=matched?'出力ブースト前のON音量を基準にバイパス調整中':$('pedalMatch').checked?'無音を含むため補正なし':'音量合わせOFF';
  $('pedalSafe').textContent=adjustment+(safe<1?' · ピーク保護 '+dbstr(db(safe))+' dB':'');
@@ -664,33 +753,14 @@ function switchView(to,auto=true){if(busy)return;if(auto&&pedalView&&to==='bench
  $('topology').closest('label').hidden=pedalView;
  $('playSupply').closest('label').hidden=!pedalView;
  syncPlaySupply();try{renderCircuit(params());}catch{}
- $('pedalView').hidden=!pedalView;showBuildPage(buildPage,false);$('viewPedal').setAttribute('aria-pressed',String(pedalView));$('viewBench').setAttribute('aria-pressed',String(!pedalView));if(pedalView){if(!$('pedalLink').checked){$('pedalLink').checked=true;markDirty(true);}if(mode==='A')selectMode('B');applyGains();drawPots();if(auto&&dirty&&input)run({keepPlayback:true});}else{applyGains();drawPots();}window.scrollTo(0,0);pedalRefresh();}
-async function applyPots(){
- clearTimeout(potTimer);potTimer=0;
- if(!input||(!potRender&&busy))return;
- if(potRender){potQueued=true;return;}
- potRender=true;
- try{
-  do{
-   potQueued=false;
-   $('pedalLink').checked=true;
-   drawPots();markDirty(true);
-   await run({keepPlayback:true});
-  }while(potQueued&&(result?.params?.pedal?.drive!==+$('potDrive').value||result?.params?.pedal?.tone!==+$('potTone').value));
- }finally{potRender=false;pedalRefresh();}
-}
-function schedulePotUpdate(){
- if(!playing)return;
- if(potRender){potQueued=true;return;}
- if(!potTimer)potTimer=setTimeout(applyPots,85);
-}
+ $('pedalView').hidden=!pedalView;showBuildPage(buildPage,false);$('viewPedal').setAttribute('aria-pressed',String(pedalView));$('viewBench').setAttribute('aria-pressed',String(!pedalView));if(pedalView){if(!$('pedalLink').checked){$('pedalLink').checked=true;markDirty(true);}if(mode==='A')selectMode('B');applyGains();drawPots();if(auto&&dirty&&input)scheduleRender();}else{applyGains();drawPots();}window.scrollTo(0,0);pedalRefresh();}
 function setAudibleLevel(level){
  const gain=100*C.outputGain(result.params.pedal,level);
  result.playLevel[2]=gain;
  if(!result.reference)result.playLevel[1]=gain;
 }
 function previewLevel(){
- if(!result?.params.pedal?.enabled || (!potRender&&(dirty||busy)))return;
+ if(!result?.params.pedal?.enabled)return;
  setAudibleLevel(+$('potLevel').value);
  applyGains();
 }
@@ -702,8 +772,8 @@ function storeLevel(level){
  result.stats=[result.playRawStats[0],C.stats(result.A),C.stats(result.B)];
 }
 function commitLevel(){
- if(potRender){previewLevel();return;}
- if(!result?.params.pedal?.enabled||dirty||busy){applyPots();return;}
+ if(!result?.params.pedal?.enabled)return;
+ if(dirty||busy){previewLevel();return;}
  storeLevel(+$('potLevel').value);
  applyGains();renderCurrent();
  if(!pedalView){renderTransfer();renderAnalysis();}
@@ -714,11 +784,14 @@ for(const k of pots){
  const reset=()=>{if(!range.disabled)resetControl(range,k==='Tone'?toneBase():potBase[k]);};
  bindDoubleReset(dial,reset);
  bindDoubleReset($('read'+k),reset);
- range.addEventListener('input',()=>{drawPots();if(k==='Level')previewLevel();else schedulePotUpdate();});range.addEventListener('change',()=>{if(k==='Level')commitLevel();else if(potTimer||!result?.params.pedal||result.params.pedal[k.toLowerCase()]!==+range.value||potRender)applyPots();});let start=null;dial.addEventListener('pointerdown',e=>{if(range.disabled||e.button!==0)return;e.preventDefault();start={id:e.pointerId,x:e.clientX,y:e.clientY,v:+range.value};dial.setPointerCapture(e.pointerId);});dial.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;const v=Math.max(0,Math.min(100,Math.round(start.v+(start.y-e.clientY+e.clientX-start.x)*.75)));if(v!==+range.value){range.value=v;range.dispatchEvent(new Event('input',{bubbles:true}));}});const end=e=>{if(!start||e.pointerId!==start.id)return;const changed=start.v!==+range.value;start=null;if(changed)range.dispatchEvent(new Event('change',{bubbles:true}));};dial.addEventListener('pointerup',end);dial.addEventListener('pointercancel',end);dial.addEventListener('lostpointercapture',end);}
-$('viewPedal').onclick=()=>switchView('pedal');$('viewBench').onclick=()=>{if(pedalView){switchView('bench');}else showBuildPage('overview');};$('pedalLink').onchange=()=>{drawPots();markDirty();};for(const id of ['pedalToneC','pedalToneR'])$(id).oninput=()=>{drawPots();markDirty();};$('pedalApply').onclick=applyPots;$('pedalReset').onclick=()=>{resetPots(false);$('potTone').value=toneBase();drawPots();applyPots();};$('pedalPlay').onclick=()=>{if(playing)pause();else play();pedalRefresh();};$('pedalStop').onclick=()=>{stopTransport();pedalRefresh();};$('pedalStomp').onclick=()=>{selectMode(mode==='dry'?'B':'dry');pedalRefresh();};$('pedalSeek').oninput=()=>{$('seek').value=$('pedalSeek').value;$('seek').dispatchEvent(new Event('input'));};$('pedalLoop').onchange=()=>{$('loop').checked=$('pedalLoop').checked;$('loop').dispatchEvent(new Event('change'));};$('pedalFile').onclick=()=>$('file').click();$('pedalLong').onclick=()=>{$('pedalSample').value='clav-long';loadPedalSample('clav-long');};function loadPedalSample(kind){
+ range.addEventListener('input',()=>{drawPots();if(k==='Level')previewLevel();});
+ if(k==='Level')range.addEventListener('change',commitLevel);
+ else bindRenderChanges(range);
+ let start=null;dial.addEventListener('pointerdown',e=>{if(range.disabled||e.button!==0)return;e.preventDefault();start={id:e.pointerId,x:e.clientX,y:e.clientY,v:+range.value};dial.setPointerCapture(e.pointerId);});dial.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;const v=Math.max(0,Math.min(100,Math.round(start.v+(start.y-e.clientY+e.clientX-start.x)*.75)));if(v!==+range.value){range.value=v;range.dispatchEvent(new Event('input',{bubbles:true}));}});const end=e=>{if(!start||e.pointerId!==start.id)return;const changed=start.v!==+range.value;start=null;if(changed)range.dispatchEvent(new Event('change',{bubbles:true}));};dial.addEventListener('pointerup',end);dial.addEventListener('pointercancel',end);dial.addEventListener('lostpointercapture',end);}
+$('viewPedal').onclick=()=>switchView('pedal');$('viewBench').onclick=()=>{if(pedalView){switchView('bench');}else showBuildPage('overview');};$('pedalLink').onchange=()=>{drawPots();markDirty();};for(const id of ['pedalToneC','pedalToneR'])$(id).oninput=()=>{drawPots();markDirty();};$('pedalApply').onclick=()=>run({keepPlayback:true});$('pedalReset').onclick=()=>{resetPots(false);$('potTone').value=toneBase();drawPots();scheduleRender();};$('pedalPlay').onclick=()=>{if(playing)pause();else play();pedalRefresh();};$('pedalStop').onclick=()=>{stopTransport();pedalRefresh();};$('pedalStomp').onclick=()=>{selectMode(mode==='dry'?'B':'dry');pedalRefresh();};$('pedalSeek').oninput=()=>{$('seek').value=$('pedalSeek').value;$('seek').dispatchEvent(new Event('input'));};$('pedalLoop').onchange=()=>{$('loop').checked=$('pedalLoop').checked;$('loop').dispatchEvent(new Event('change'));};$('pedalFile').onclick=()=>$('file').click();$('pedalLong').onclick=()=>{$('pedalSample').value='clav-long';loadPedalSample('clav-long');};function loadPedalSample(kind){
  if(busy||!sampleMenu.has(kind))return;
  $('kind').value=kind;$('kind').dispatchEvent(new Event('change'));lastSampleGroup=sampleMenu.get(kind).group;newDemo();
-}$('pedalSample').onchange=()=>{if($('pedalSample').value!=='other')loadPedalSample($('pedalSample').value);};$('pedalQuality').onchange=()=>{const v=$('pedalQuality').value;$('os').value=v;try{if($('routing').value==='multi'){bandConfigs=bandConfigs.map(b=>({...b,os:Number(v)}));}}catch{}applyPots();};
+}$('pedalSample').onchange=()=>{if($('pedalSample').value!=='other')loadPedalSample($('pedalSample').value);};$('pedalQuality').onchange=()=>{const v=$('pedalQuality').value;$('os').value=v;try{if($('routing').value==='multi'){bandConfigs=bandConfigs.map(b=>({...b,os:Number(v)}));}}catch{}scheduleRender();};
 function soundFingerprint() {
  const multi=$('routing').value==='multi',current=captureEditor();
  const band=b=>[...keys.map(k=>b[k]),b.topology,b.opamp,b.supplyMode,b.preTone,b.postTone,

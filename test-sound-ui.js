@@ -9,6 +9,20 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await page.route('https://circuit.test/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(__dirname+'/index.html')}));
   await page.addInitScript(()=>{
    window.probes=[];
+   window.renders=[];
+   Object.defineProperty(window,'DiodeCore',{configurable:true,set(core){
+    const process=core.processAudio;
+    core.processAudio=async (...args)=>{
+     const render={gain:args[1].inputGainDb,drive:args[1].pedal?.drive,state:'running'};
+     renders.push(render);
+     try{
+      const result=await process(...args);
+      render.state='completed';
+      return result;
+     }catch(error){render.state='aborted';throw error;}
+    };
+    Object.defineProperty(window,'DiodeCore',{value:core,configurable:true});
+   }});
    const connect=AudioBufferSourceNode.prototype.connect;
    AudioBufferSourceNode.prototype.connect=function(gain,...args){
     window.probes.push({source:this,gain});return connect.call(this,gain,...args);
@@ -55,15 +69,34 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await setRange('inputGain',6);
   await id('inputGainLabel').dblclick();await ready();
   assert.equal(await id('inputGain').inputValue(),'0');
-  await page.evaluate(()=>{
-   const gain=document.getElementById('inputGain');
-   gain.value='12';
-   gain.dispatchEvent(new Event('input'));
-   gain.dispatchEvent(new Event('change'));
-   if(!gain.disabled)throw Error('Expected a render in progress');
-   document.getElementById('inputGainReset').click();
+  const rendersBefore=await page.evaluate(()=>renders.length);
+  await page.evaluate(async ()=>{
+   const gain=document.getElementById('inputGain'),drive=document.getElementById('potDrive');
+   const edit=(control,value)=>{
+    control.value=String(value);
+    control.dispatchEvent(new Event('input'));
+    control.dispatchEvent(new Event('change'));
+   };
+   edit(gain,6);
+   await new Promise(resolve=>setTimeout(resolve,100));
+   edit(drive,61);
+   await new Promise(resolve=>setTimeout(resolve,100));
+   edit(gain,12);
   });
+  assert.equal(await page.evaluate(()=>renders.length),rendersBefore);
   await ready();
+  assert.deepEqual(await page.evaluate(start=>renders.slice(start),rendersBefore),[{gain:12,drive:61,state:'completed'}]);
+  await id('potDrive').dispatchEvent('change');
+  await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(()=>renders.length),rendersBefore+1);
+  const beforeReset=await page.evaluate(()=>renders.length);
+  await id('inputGain').fill('18');
+  await page.waitForFunction(start=>renders.length===start+1&&renders.at(-1).state==='running',beforeReset);
+  await id('inputGainReset').evaluate(button=>button.click());
+  await ready();
+  assert.deepEqual(await page.evaluate(start=>renders.slice(start),beforeReset),[
+   {gain:18,drive:61,state:'aborted'},{gain:0,drive:61,state:'completed'}
+  ]);
   assert.equal(await id('inputGain').inputValue(),'0');
   assert.equal(await id('inputGainReadout').innerText(),'0 dB');
   await id('outputBoost').selectOption('6');
