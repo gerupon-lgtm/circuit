@@ -610,10 +610,12 @@ function setupBuildNavigation(){
 }
 
 const pots=['Drive','Tone','Level'];
+const adjustedPlayPots=new Set();
 const potBase={Drive:50,Tone:100,Level:100};
 const toneBase=()=>$('routing').value==='single'&&dedicatedTone($('topology').value)?50:potBase.Tone;
+const potDefault=k=>k==='Tone'?toneBase():potBase[k];
 function pedalSettings(){return {enabled:$('pedalLink').checked,drive:+$('potDrive').value,tone:+$('potTone').value,level:+$('potLevel').value,toneC:+$('pedalToneC').value,toneR:+$('pedalToneR').value,levelCurve:$('levelCurve').value,levelPot:+$('levelPot').value,levelSeries:+$('levelSeries').value,outputBoostDb:+$('outputBoost').value};}
-function resetPots(redraw=true){for(const [k,v] of Object.entries(potBase))$('pot'+k).value=v;if(redraw)drawPots();}
+function resetPots(redraw=true){adjustedPlayPots.clear();for(const [k,v] of Object.entries(potBase))$('pot'+k).value=v;if(redraw)drawPots();}
 function levelText(percent){
  const n=Number((percent/10).toFixed(3));
  return Number.isInteger(n)?n.toFixed(1):String(n);
@@ -781,7 +783,18 @@ function commitLevel(){
 }
 for(const k of pots){
  const range=$('pot'+k),dial=$('dial'+k);
- const reset=()=>{if(!range.disabled)resetControl(range,k==='Tone'?toneBase():potBase[k]);};
+ const reset=()=>{
+  if(range.disabled)return;
+  adjustedPlayPots.delete(k);
+  resetControl(range,potDefault(k));
+ };
+ const trackAdjustment=()=>{
+  if(!pedalView)return;
+  if(range.valueAsNumber===potDefault(k))adjustedPlayPots.delete(k);
+  else adjustedPlayPots.add(k);
+ };
+ range.addEventListener('input',trackAdjustment);
+ range.addEventListener('change',trackAdjustment);
  bindDoubleReset(dial,reset);
  bindDoubleReset($('read'+k),reset);
  range.addEventListener('input',()=>{drawPots();if(k==='Level')previewLevel();});
@@ -821,6 +834,7 @@ function refreshSoundLabel(){
 function activateSound(family,index,bandOnly=false){
  if(busy||!FactorySounds.families[family])return;
  const multi=$('routing').value==='multi';
+ const preservedPots=pedalView?new Set(pots.filter(k=>adjustedPlayPots.has(k)||$('pot'+k).valueAsNumber!==potDefault(k))):null;
  let current;
  try{current=captureEditor();}catch{current=multi?bandConfigs[activeBand]:singleConfig??C.DEFAULTS;}
  const keepPower=(next,prev)=>({...next,supply:prev.supply,supplyMode:prev.supplyMode,headroom:prev.headroom,os:next.topology==='rat'?4:prev.os});
@@ -841,7 +855,13 @@ function activateSound(family,index,bandOnly=false){
   singleConfig=next;activeBand=0;$('routing').value='single';loadEditor(next);
  }
  if(!bandOnly){
-  resetOutputStage();resetPots(false);$('potTone').value=dedicatedTone(family)?50:100;
+  resetOutputStage();
+  if(preservedPots){
+   for(const k of pots)if(!preservedPots.has(k))$('pot'+k).value=potDefault(k);
+  }else{
+   resetPots(false);
+   $('potTone').value=toneBase();
+  }
   $('pedalToneC').value=4.7;$('pedalToneR').value=100000;
  }
  renderRouting();renderCircuit(params());
