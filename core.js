@@ -1,6 +1,6 @@
-/* Diode Circuit Lab v0.17.5 | independent offline DSP */
+/* Diode Circuit Lab v0.17.6 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.17.5', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.17.6', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validate(p){validateTone(p);validateFeedback(p);
@@ -197,7 +197,9 @@ function rcFilter(ch,mode,r,c,rate,inPlace=false){if(!mode||mode==='off')return 
 function pedalEffective(p){
  const {pedal,...base}=p;if(!pedal?.enabled)return base;const tc=pedal.toneC??4.7,tr=pedal.toneR??100000;if(!Number.isFinite(tc)||tc<.1||tc>100000||!Number.isFinite(tr)||tr<100||tr>1e6)throw Error('ペダルTONEのR/C範囲外');
  for(const k of ['drive','tone','level'])if(!Number.isFinite(pedal[k])||pedal[k]<0||pedal[k]>100)throw Error('ペダルつまみの範囲: 0〜100');
- const adjust=b=>{const q={...b};if(q.topology==='passive'||!q.topology)q.drive=Math.max(-24,Math.min(24,q.drive+(pedal.drive-50)*.24));else if(q.topology==='rat'){
+ const adjust=b=>{const q={...b};
+ if(base.bands&&q.driveMode==='fixed')return q;
+ if(q.topology==='passive'||!q.topology)q.drive=Math.max(-24,Math.min(24,q.drive+(pedal.drive-50)*.24));else if(q.topology==='rat'){
   const v=pedal.drive/100;
   q.rf=v<=.5?Math.max(100,q.rf*(2*v)**2):q.rf*(100000/q.rf)**(2*v-1);
   if(!base.bands){
@@ -214,6 +216,9 @@ function pedalEffective(p){
    const position=pedal.tone;
    q[key]=position<=basePosition?q[key]*(position/basePosition):q[key]+(100-q[key])*((position-basePosition)/(100-basePosition));
   }
+ }else if(base.bands&&q.driveMode==='linear100k'){
+  // Rf is the total at half rotation of the 100 kΩ linear rheostat.
+  q.rf=clamp(q.rf+1000*(pedal.drive-50),100,1e7);
  }else q.rf=Math.max(100,Math.min(1e7,q.rf*10**((pedal.drive-50)/50)));return q;};
  const q=adjust(base);if(base.bands)q.bands=base.bands.map(adjust);return q;
 }
@@ -310,7 +315,7 @@ function reactiveStepper(p,physical,m,post,rail,a0,rate){
 }
 // Cascaded independent one-pole lowpasses with matched complementary outputs: L+M+H=x.
 function splitBands(ch,lo,hi,rate){if(!(lo>0&&lo<hi&&hi<rate/2))throw Error('分割周波数は 0 < 低域境界 < 高域境界 < サンプルレート/2');const a=-Math.expm1(-2*Math.PI*lo/rate),b=-Math.expm1(-2*Math.PI*hi/rate),out=[[],[],[]];for(const src of ch){const L=new Float32Array(src.length),M=new Float32Array(src.length),H=new Float32Array(src.length);let l=0,h=0;for(let i=0;i<src.length;i++){const x=src[i];l+=a*(x-l);h+=b*(x-h);L[i]=l;M[i]=h-l;H[i]=x-h;}out[0].push(L);out[1].push(M);out[2].push(H);}return out;}
-function validateBands(p,rate){if(!p.bands)return;if(p.bands.length!==3)throw Error('3帯域を指定してください');if(!Number.isFinite(p.splitLo)||!Number.isFinite(p.splitHi)||!(p.splitLo>=20&&p.splitHi>p.splitLo&&p.splitHi<rate/2))throw Error('分割周波数: 20Hz以上、低域境界 < 高域境界 < サンプルレート/2');for(const b of p.bands){validate(b);if(!Number.isFinite(b.mixDb)||b.mixDb< -60||b.mixDb>12||!Number.isFinite(b.delayMs)||b.delayMs<0||b.delayMs>20)throw Error('帯域レベル/遅延の範囲外');}}
+function validateBands(p,rate){if(!p.bands)return;if(p.bands.length!==3)throw Error('3帯域を指定してください');if(!Number.isFinite(p.splitLo)||!Number.isFinite(p.splitHi)||!(p.splitLo>=20&&p.splitHi>p.splitLo&&p.splitHi<rate/2))throw Error('分割周波数: 20Hz以上、低域境界 < 高域境界 < サンプルレート/2');for(const b of p.bands){validate(b);if(!['scaled','fixed','linear100k'].includes(b.driveMode??'scaled'))throw Error('帯域のDRIVE連動が不正です');if(!Number.isFinite(b.mixDb)||b.mixDb< -60||b.mixDb>12||!Number.isFinite(b.delayMs)||b.delayMs<0||b.delayMs>20)throw Error('帯域レベル/遅延の範囲外');}}
 async function multibandAudio(ch,p,progress,yieldFn,rate){validateBands(p,rate);const bands=splitBands(ch,p.splitLo,p.splitHi,rate),A=ch.map(x=>new Float32Array(x.length)),B=ch.map(x=>new Float32Array(x.length)),bandMetrics=[];let imax=0,pmax=0,hardImax=0;
  for(let k=0;k<3;k++){const b=p.bands[k],src=bands[k];let r;if(b.bypass)r={A:src,B:src,imax:0,pmax:0,hardImax:0};else r=await processAudio(src,b,v=>progress((k+v*.9)/3),yieldFn,rate);const gain=b.mute?0:10**(b.mixDb/20)*(b.invert?-1:1),delay=Math.round(b.delayMs*rate/1000);let ar=r.A,br=r.B;if(b.limit){ar=splitBands(ar,p.splitLo,p.splitHi,rate)[k];br=r.B===r.A?ar:splitBands(br,p.splitLo,p.splitHi,rate)[k];}bandMetrics.push({band:k,params:b,A:stats(ar),B:stats(br),ampA:r.ampA??null,ampB:r.ampB??null,imax:r.imax,pmax:r.pmax,hardImax:r.hardImax,delaySamples:delay});for(let c=0;c<ch.length;c++)for(let i=delay;i<ch[c].length;i++){A[c][i]+=gain*ar[c][i-delay];B[c][i]+=gain*br[c][i-delay];}imax=Math.max(imax,r.imax);pmax=Math.max(pmax,r.pmax);hardImax=Math.max(hardImax,r.hardImax);bands[k]=null;progress((k+1)/3);await yieldFn();}
  return {A,B,params:{...p},bandMetrics,imax,pmax,hardImax};}

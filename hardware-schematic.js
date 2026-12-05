@@ -167,7 +167,7 @@ const HardwareSchematic = (() => {
               ['CG2','2.2 uF bipolar / 16 V','cap','GAIN_REF2','VREF'],
               ['CF1','100 pF C0G','cap','AMP_MINUS','AMP_OUT']);
    }else{
-    rows.push(['RF1',{amp:'10 kOhm',feedback:'22 kOhm',post:'220 kOhm'}[type],'r','AMP_MINUS','AMP_OUT']);
+    rows.push(['RF1',{amp:'10 kOhm',feedback:'22 kOhm',post:'330 kOhm'}[type],'r','AMP_MINUS','AMP_OUT']);
    }
    if(type==='feedback'||type==='ts9')rows.push(...clipPair('D_CLIP','AMP_OUT','AMP_MINUS'));
   }
@@ -288,13 +288,25 @@ const HardwareSchematic = (() => {
   input.notes[1]='Nominal frequencies: 400 Hz and 1592 Hz. Use 1% resistors and film capacitors.';
   input.rows.find(row=>row[0]==='R_LOW')[1]='3.98 kOhm 1%';
   input.rows.find(row=>row[0]==='R_UP')[1]='10 kOhm 1%';
-  drive.notes[1]='D_MA and D_MB are in series. D_MC is the opposing germanium branch.';
+  drive.tab='中域の歪み・DRIVE';
+  drive.title='Mid overdrive and DRIVE';
+  drive.notes=[
+   'D_MA and D_MB are in series. D_MC is the opposing germanium branch.',
+   'Tie DRIVE pins 2 and 3. At midpoint the feedback resistance totals 220 kOhm.'
+  ];
   drive.rows.splice(drive.rows.findIndex(row=>row[0]==='D_MA'),2,
    ['D_MA','1N4148','diode','MID_WET','MID_D_SERIES'],
    ['D_MB','1N4148','diode','MID_D_SERIES','MID_INV'],
    ['D_MC','1N60','diode','MID_INV','MID_WET']);
-  drive.rows.find(row=>row[0]==='R_MF')[1]='220 kOhm';
-  drive.rows.find(row=>row[0]==='R_HF')[1]='220 kOhm';
+  const high={
+   tab:'高域の歪み',title:'High distortion with fixed gain',
+   notes:['High-band gain is set by R_HF and R_HG. DRIVE controls the mid band.'],
+   rows:drive.rows.splice(drive.rows.findIndex(row=>row[0]==='U4B')),
+  };
+  const feedback=drive.rows.find(row=>row[0]==='R_MF');
+  feedback[1]='170 kOhm';feedback[4]='MID_DRIVE';
+  drive.rows.push(['VR_M','100 kOhm B / DRIVE','pot','MID_DRIVE','MID_WET','MID_WET']);
+  high.rows.find(row=>row[0]==='R_HF')[1]='180 kOhm';
 
   const filters={
    tab:'クリップ後のRC',title:'Post-clip RC filters',
@@ -319,7 +331,7 @@ const HardwareSchematic = (() => {
    ['U5B',dualAmp,'ampB','SUM_PLUS','SUM_OUT','SUM_MINUS'],
    ['R_SG','100 kOhm 1%','r','SUM_MINUS','VREF'],
    ['R_SF','93.1 kOhm 1%','r','SUM_MINUS','SUM_OUT']);
-  pages.splice(3,0,filters);
+  pages.splice(3,0,high,filters);
   return [...pages,...powerPages(['U1','U2','U3','U4','U5','U6'],true),caseWiring];
  }
  function drawRow(page,row,x,y){

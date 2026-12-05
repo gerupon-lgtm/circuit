@@ -28,7 +28,7 @@ const FactorySounds = (() => {
       ['ベース向けLED', '赤色LEDのままフィルターの容量を増やし、低い音域で動かす実験。', {pair:'red',wahCap:10}]
     ]],
     dist: ['ディストーション風', [
-      ['標準', 'シリコン2本で増幅後の波形を制限。', {}],
+      ['標準', '330 kΩで増幅し、シリコン2本の後段クリップで歪ませます。', {rf:330000,cgNF:1000}],
       ['タイト', '増幅前に低音を削り、刻みの輪郭を出す。', {preTone:'hp',preC:82,rf:390000}],
       ['太いLED', 'LEDの広い振幅と高域カットを組み合わせる。', {pair:'red',rf:470000,postTone:'lp',postC:10}]
     ]],
@@ -50,7 +50,7 @@ const FactorySounds = (() => {
     ]],
     multi: ['3帯域ドライブ', [
       ['低音クリーン', '低域は原音、中域は帰還クリップ、高域は後段クリップ。', {}],
-      ['中域リード', '中域は非対称の帰還クリップ。低域は原音の芯を残し、余韻のうなりが強まりすぎないように合成。', {}],
+      ['中域リード', '中域は非対称の帰還クリップ。DRIVEは中域だけを調整し、低域の原音と高域の歪みを加えます。', {}],
       ['全帯域ドライブ', '低域はシリコン、中域は非対称、高域はLEDで歪ませて合成。', {}]
     ]]
   };
@@ -64,7 +64,7 @@ const FactorySounds = (() => {
     if (family !== 'multi') return single(family,variation);
     const settings = [
       [['clean',{bypass:true}],['od',{pair:'ge',rf:100000}],['dist',{pair:'red'}]],
-      [['clean',{bypass:true,mixDb:3}],['od',{rf:220000,cgNF:1000,mixDb:-10,pos:['si','si'],neg:['ge'],postTone:'hp',postC:39}],['dist',{cgNF:1000,mixDb:-14,postTone:'hp',postC:10}]],
+      [['clean',{bypass:true,mixDb:3,driveMode:'fixed'}],['od',{rf:220000,cgNF:1000,mixDb:-10,pos:['si','si'],neg:['ge'],postTone:'hp',postC:39,driveMode:'linear100k'}],['dist',{rf:180000,cgNF:1000,mixDb:-14,postTone:'hp',postC:10,driveMode:'fixed'}]],
       [['dist',{}],['dist',{pos:['ge','si'],neg:['si']}],['dist',{pair:'red'}]]
     ][index];
     const bands = settings.map(([family,values]) => ({

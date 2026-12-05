@@ -64,7 +64,30 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
   assert(mix[1]>1.5*Math.max(mix[0],mix[2]));
   assert(now.bandMetrics[1].imax>0);
   assert(tailRipple(now.B[0],take.rate)<.6*tailRipple(prior.B[0],take.rate));
+  const pedal={enabled:true,drive:75,tone:100,level:100};
+  const reported={...lead,bands:lead.bands.map((b,i)=>({...b,rf:i===2?220000:b.rf,driveMode:'scaled'})),pedal};
+  const before=await core.processAudio(take.ch,reported,undefined,undefined,take.rate);
+  const updated=await core.processAudio(take.ch,{...lead,pedal},undefined,undefined,take.rate);
+  assert.equal(updated.effective.bands[1].rf,245000);
+  assert.equal(updated.effective.bands[2].rf,180000);
+  assert(before.bandMetrics[2].ampB.sat>0);
+  assert.equal(updated.bandMetrics[2].ampB.sat,0);
+  assert(updated.bandMetrics[2].B.rms<.5*before.bandMetrics[2].B.rms);
+  assert(tailRipple(updated.B[0],take.rate)<tailRipple(before.B[0],take.rate));
+  for(const [drive,resistance] of [[0,170000],[50,220000],[100,270000]]){
+   const effective=core.pedalEffective({...lead,pedal:{...pedal,drive}});
+   assert.equal(effective.bands[1].rf,resistance);
+   assert.equal(effective.bands[2].rf,180000);
+  }
  }
+ const dist=sounds.create('dist',0);
+ const testRate=32000;
+ const testTone=[Float32Array.from({length:6400},(_,i)=>.14*Math.sin(2*Math.PI*800*i/testRate))];
+ const distortion=async patch=>{
+  const r=await core.processAudio(testTone,{...dist,os:1,...patch},undefined,undefined,testRate);
+  return core.analyze(r.B[0],testRate,2000,800,4000).thd;
+ };
+ assert(await distortion({})>1.5*await distortion({rf:220000,cgNF:0}));
  // Compare detector response at two levels of the same recorded pick.
  function envelope(index,scale){
   const p=sounds.create('wah',index),detector=core.circuit(p,true).stepper(take.rate);

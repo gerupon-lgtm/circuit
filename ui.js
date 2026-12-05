@@ -158,7 +158,7 @@ function circuitChoiceChanged(){
 $('preset').onchange=()=>{
  const family=$('preset').value;
  const bandOnly=$('routing').value==='multi' && family!=='multi' && !(pedalView && chosenSound?.family==='multi');
- activateSound(family,0,bandOnly);
+ activateSound(family,family==='multi'?2:0,bandOnly);
 };
 $('topology').onchange=()=>{
  if(dedicatedTone($('topology').value))applyValues(C.PRESETS[$('topology').value]);
@@ -390,19 +390,19 @@ function save(which){if(!result||dirty||busy)return;const format=$('outFormat').
 // A single circuit editor is shared by three independent saved configurations.
 const bandNames=['低域','中域','高域'];let activeBand=0,singleConfig=null,bandConfigs=null;
 const clone=x=>JSON.parse(JSON.stringify(x));
-function captureEditor(){const p=params();return {...p,mixDb:Number($('bandMix').value),delayMs:Number($('bandDelay').value),bypass:$('bandBypass').checked,mute:$('bandMute').checked,invert:$('bandInvert').checked,limit:$('bandLimit').checked};}
-function loadEditor(p){applyValues(p);branches=clone(p.branches);$('diode').value='';$('preset').value='';renderBranches();$('bandMix').value=p.mixDb??0;$('bandDelay').value=p.delayMs??0;for(const [id,k] of [['bandBypass','bypass'],['bandMute','mute'],['bandInvert','invert'],['bandLimit','limit']])$(id).checked=!!p[k];}
+function captureEditor(){const p=params();return {...p,driveMode:$('bandDriveMode').value,mixDb:Number($('bandMix').value),delayMs:Number($('bandDelay').value),bypass:$('bandBypass').checked,mute:$('bandMute').checked,invert:$('bandInvert').checked,limit:$('bandLimit').checked};}
+function loadEditor(p){applyValues(p);branches=clone(p.branches);$('diode').value='';$('preset').value='';renderBranches();$('bandDriveMode').value=p.driveMode??'scaled';$('bandMix').value=p.mixDb??0;$('bandDelay').value=p.delayMs??0;for(const [id,k] of [['bandBypass','bypass'],['bandMute','mute'],['bandInvert','invert'],['bandLimit','limit']])$(id).checked=!!p[k];}
 function makeBands(p){return [0,1,2].map((i)=>({...clone(p),...C.PRESETS[['clean','od','dist'][i]],...C.OPAMPS[['tl072','4558','4558'][i]],opamp:['tl072','4558','4558'][i],branches:{pos:[C.part(['si','ge','red'][i])],neg:[C.part(['si','ge','red'][i])]},mixDb:0,delayMs:0,bypass:i===0,mute:false,invert:false,limit:false,cfPF:0,cgNF:0}));}
 function projectParams(){const p={...params(),inputGainDb:$('inputGain').valueAsNumber},pedal=pedalSettings();if($('routing').value!=='multi')return pedal.enabled?{...p,pedal}:p;bandConfigs[activeBand]=captureEditor();const q={...p,bands:clone(bandConfigs),splitLo:Number($('splitLo').value),splitHi:Number($('splitHi').value),analysisBand:activeBand};C.validateBands(q,input?.rate??48000);return pedal.enabled?{...q,pedal}:q;}
 function renderRouting(){syncPlaySupply();const multi=$('routing').value==='multi';$('multiFields').hidden=!multi;
  $('bandSelect').closest('label').hidden=!multi;
- for(const id of ['routing','bandSelect','splitLo','splitHi','bandMix','bandDelay','bandBypass','bandMute','bandInvert','bandLimit'])$(id).disabled=busy;$('bandEditorTitle').textContent=multi?bandNames[activeBand]+'の回路を編集中':'単一回路';$('bandSelect').value=String(activeBand);$('analysisScope').textContent=!multi&&$('topology').value==='wah'?'ワウの動きは波形とスペクトルで比較します。I–V曲線は検出用ダイオードの特性です。':multi?'波形・FFT・倍音は3帯域合成音。静的入出力曲線は非表示。I–V曲線とメーカー値は編集対象の'+bandNames[activeBand]+'単独（DC条件、RC・分割・合成除外）。':'波形・FFT・倍音は回路全体。静的特性は前後段RCを除くDC条件。';}
+ for(const id of ['routing','bandSelect','splitLo','splitHi','bandDriveMode','bandMix','bandDelay','bandBypass','bandMute','bandInvert','bandLimit'])$(id).disabled=busy;$('bandEditorTitle').textContent=multi?bandNames[activeBand]+'の回路を編集中':'単一回路';$('bandSelect').value=String(activeBand);$('analysisScope').textContent=!multi&&$('topology').value==='wah'?'ワウの動きは波形とスペクトルで比較します。I–V曲線は検出用ダイオードの特性です。':multi?'波形・FFT・倍音は3帯域合成音。静的入出力曲線は非表示。I–V曲線とメーカー値は編集対象の'+bandNames[activeBand]+'単独（DC条件、RC・分割・合成除外）。':'波形・FFT・倍音は回路全体。静的特性は前後段RCを除くDC条件。';}
 $('routing').onchange=()=>{chosenSound=null;try{if($('routing').value==='multi'){singleConfig=captureEditor();if(!bandConfigs)bandConfigs=makeBands(singleConfig);loadEditor(bandConfigs[activeBand]);}else{bandConfigs[activeBand]=captureEditor();loadEditor(singleConfig);}renderRouting();markDirty();}catch(e){$('routing').value=$('routing').value==='multi'?'single':'multi';renderRouting();setStatus(e.message,'warn');}};
 $('bandSelect').onchange=()=>{const next=Number($('bandSelect').value);try{bandConfigs[activeBand]=captureEditor();activeBand=next;loadEditor(bandConfigs[activeBand]);
  if(pedalView){renderCircuit(params());renderFit(params());pedalRefresh();}
  else{renderRouting();markDirty();}
  }catch(e){$('bandSelect').value=String(activeBand);setStatus(e.message,'warn');}};
-for(const id of ['splitLo','splitHi','bandMix','bandDelay','bandBypass','bandMute','bandInvert','bandLimit'])$(id).addEventListener('input',markDirty);
+for(const id of ['splitLo','splitHi','bandDriveMode','bandMix','bandDelay','bandBypass','bandMute','bandInvert','bandLimit'])$(id).addEventListener('input',markDirty);
 function renderFeedback(p){const off=busy||p.topology==='passive';$('cfPF').disabled=$('cgNF').disabled=off;const f=p.cfPF?1/(2*Math.PI*p.rf*p.cfPF*1e-12):0,g=p.cgNF?1/(2*Math.PI*p.rg*p.cgNF*1e-9):0;$('feedbackInfo').textContent=(p.topology==='passive'?'受動回路では無効（設定保持）':'Cf 高域側: '+(f?fmt(f,1)+' Hz':'なし')+' / Cg 低域側: '+(g?fmt(g,1)+' Hz':'なし'))+'。理想小信号の折点目安。';if(p.topology==='rat')$('feedbackInfo').textContent='第1枝 '+(g?fmt(g,0)+' Hz':'開放')+' / 第2枝 '+(p.ratC2?fmt(C.toneCutoff(p.ratR2,p.ratC2),0)+' Hz':'開放')+' · 各枝の折点目安';}
 
 // The same circuit is edited in BUILD and played through the three controls in PLAY.
@@ -432,7 +432,7 @@ const blockFields={
  tsFilter:[...tsKeys,'tsTaper'],wahFilter:['wahCap','wahMix'],wahDetector:['rf','rg','cfPF','wahAttack','wahRelease','wahHold'],wahPos:['branchFields'],wahNeg:['branchFields'],
  feedback:['rf','rg','cfPF','cgNF','feedbackInfo'],ratFeedback:['rf','cfPF','rg','cgNF','ratR2','ratC2','feedbackInfo'],ratFilter:['ratFilterR','ratFilterC'],resistor:['r'],
  pos:['branchFields'],neg:['branchFields'],
- mix:['bandMix','bandDelay','bandMute','bandBypass','bandInvert','bandLimit'],
+ mix:['bandDriveMode','bandMix','bandDelay','bandMute','bandBypass','bandInvert','bandLimit'],
  output:['pedalLink','pedalToneC','pedalToneR','benchPedalInfo','outputStage']
 };
 let blockSelection=null;
@@ -741,6 +741,11 @@ function ohms(v){return v>=1e6?fmt(v/1e6,2)+' MΩ':v>=1e3?fmt(v/1e3,2)+' kΩ':fm
 function drawPots(){const p=pedalSettings();for(const k of pots){const v=+$('pot'+k).value;$('dial'+k).style.setProperty('--angle',(-135+2.7*v)+'deg');$('dial'+k).style.setProperty('--sweep',(2.7*v)+'deg');$('read'+k).textContent=k==='Level'?levelText(v):(v/10).toFixed(1);}
  const r=C.pedalToneR(p.tone,p.toneR);$('mapTone').textContent=r?'fc '+(C.toneCutoff(r,p.toneC)/1000).toFixed(2)+' kHz':'RC バイパス';const output=C.outputGain(p);$('mapLevel').textContent=output?Number((100*output).toFixed(2))+'% / '+dbstr(db(output))+' dB':'無音';
  try{const b=params(),actual=C.pedalEffective({...b,pedal:{...p,enabled:true}}),multi=$('routing').value==='multi';if(!multi&&b.topology==='rat')$('mapTone').textContent='FILTER '+fmt(C.toneCutoff(1500+actual.ratFilterR,b.ratFilterC)/1000,2)+' kHz';$('mapDrive').textContent=multi?'各帯域の増幅設定':b.topology==='passive'?dbstr(actual.drive)+' dB':'Rf '+ohms(actual.rf);const wah=!multi&&b.topology==='wah';
+ if(multi){
+  const active=bandConfigs.map((band,i)=>i===activeBand?captureEditor():band)
+   .map((band,i)=>!band.bypass&&band.driveMode!=='fixed'?bandNames[i]:null).filter(Boolean);
+  $('mapDrive').textContent=active.length===1?active[0]+'のみ':active.length?'各帯域の増幅設定':'固定';
+ }
  document.querySelector('label[for=potDrive]').textContent=wah?'SENSE':'DRIVE';
  document.querySelector('label[for=potTone]').textContent=wah?'MIX':'TONE';
  if(wah)$('mapDrive').textContent='感度 '+ohms(actual.rf-4700);
@@ -815,7 +820,7 @@ function soundFingerprint() {
  const multi=$('routing').value==='multi',current=captureEditor();
  const band=b=>[...keys.map(k=>b[k]),b.topology,b.opamp,b.supplyMode,b.preTone,b.postTone,
   ...topologyKeys(b.topology).map(k=>b[k]),b.tsTaper,b.branches,
-  ...(multi?[b.mixDb??0,b.delayMs??0,!!b.bypass,!!b.mute,!!b.invert,!!b.limit]:[])];
+  ...(multi?[b.driveMode??'scaled',b.mixDb??0,b.delayMs??0,!!b.bypass,!!b.mute,!!b.invert,!!b.limit]:[])];
  const pedal=pedalSettings();
  return JSON.stringify([multi?bandConfigs.map((b,i)=>band(i===activeBand?current:b)):band(current),
   multi?[$('splitLo').valueAsNumber,$('splitHi').valueAsNumber]:null,pedal.drive,pedal.tone,pedal.level,pedal.toneC,pedal.toneR,pedal.levelCurve,pedal.levelPot,pedal.levelSeries]);
@@ -847,7 +852,7 @@ function activateSound(family,index,bandOnly=false){
  const patch=FactorySounds.create(family,index);
  if(bandOnly){
   const next=keepPower(patch,current);
-  for(const key of ['mixDb','delayMs','bypass','mute','invert','limit'])next[key]=current[key];
+  for(const key of ['driveMode','mixDb','delayMs','bypass','mute','invert','limit'])next[key]=current[key];
   bandConfigs[activeBand]=next;loadEditor(next);
  }else if(family==='multi'){
   if(!multi)singleConfig=current;

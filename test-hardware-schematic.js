@@ -59,6 +59,11 @@ assert.equal(lead.R_SM,'1 = MID_MIX / 2 = SUM_PLUS');
 assert.equal(lead.R_SH,'1 = HIGH_MIX / 2 = SUM_PLUS');
 const leadPreset=require('./sounds').create('multi',1);
 const value=ref=>Number.parseFloat(documents['multi-lead'].parts.find(p=>p.ref===ref).value);
+assert.equal(lead.VR_M,'1 = MID_DRIVE / 3 = MID_WET / 2 W = MID_WET');
+assert.equal(lead.R_MF,'1 = MID_INV / 2 = MID_DRIVE');
+assert.equal(1000*(value('R_MF')+value('VR_M')/2),leadPreset.bands[1].rf);
+assert.equal(1000*value('R_HF'),leadPreset.bands[2].rf);
+
 const r=['R_SL','R_SM','R_SH'].map(value);
 const total=r.reduce((sum,resistance)=>sum+1/resistance,0);
 const gain=1+value('R_SF')/value('R_SG');
