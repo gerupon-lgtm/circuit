@@ -1,0 +1,50 @@
+'use strict';
+const assert=require('node:assert/strict');
+const drawing=require('./schematic');
+const hardware=require('./hardware-schematic');
+const exporter=require('./drawing-export');
+
+const documents=Object.fromEntries(['passive','amp','feedback','post','ts9','rat','wah','multi']
+ .map(type=>[type,hardware.create(drawing,'0.17.0',type)]));
+for(const [type,doc] of Object.entries(documents)){
+ const refs=new Map(doc.parts.map(part=>[part.ref,part.details]));
+ assert.equal(refs.size,doc.parts.length,type);
+ const nets=new Map();
+ for(const [ref,pins] of refs){
+  assert(doc.pages.some(page=>page.shapes.some(shape=>shape.k==='T'&&shape.s.startsWith(ref+' '))),ref);
+  for(const [,net] of pins.matchAll(/ = ([A-Z_0-9]+)/g))nets.set(net,(nets.get(net)??0)+1);
+ }
+ assert.deepEqual([...nets].filter(([,count])=>count<2),[['NC',1]],type);
+ assert.equal(refs.get('J1'),'TIP = INPUT / SLEEVE = GND / RING = BAT_MINUS');
+ assert.equal(refs.get('J3'),'TIP = OUTPUT / SLEEVE = GND');
+ assert.equal(refs.get('SW1A'),'ON = INPUT / OFF = GND / COM = FX_IN');
+ assert.equal(refs.get('SW1B'),'ON = FX_OUT / OFF = INPUT / COM = OUTPUT');
+ assert.equal(refs.get('SW1C'),'ON = LED_K / OFF = NC / COM = GND');
+ assert.equal(refs.get('D4'),'A = BAT_PLUS / K = VCC');
+ for(const [ref,pins] of refs){
+  if(!/^U\d+$/.test(ref))continue;
+  assert.equal(pins,'8 V+ = VCC / 4 V- = GND');
+  assert.match(refs.get(ref+'A'),/^3 \+ = .* \/ 1 OUT = .* \/ 2 - = /);
+  assert.match(refs.get(ref+'B'),/^5 \+ = .* \/ 7 OUT = .* \/ 6 - = /);
+ }
+ assert.match(exporter.pdf(doc),/DIY wiring reference/);
+ assert.match(exporter.dxf(doc),/BAT_MINUS/);
+}
+const parts=type=>Object.fromEntries(documents[type].parts.map(part=>[part.ref,part.details]));
+const wah=parts('wah');
+assert.equal(wah.Q2,'2 G = WAH_GATE / 1 S = VREF / 3 D = T_NODE');
+assert.equal(wah.U1A,'3 + = VREF / 1 OUT = FILTER_OUT / 2 - = FILTER_SUM');
+assert.equal(wah.U1B,'5 + = DET_PLUS / 7 OUT = DET_OUT / 6 - = DET_MINUS');
+assert.equal(wah.D1,'A = RECT / K = ENV');
+assert.equal(wah.D2,'A = GND / K = RECT');
+assert.equal(wah.C9,'+ = RECT_AC / - = RECT');
+assert.equal(wah.VR3,'1 = DEPTH_BIAS / 3 = ENV / 2 W = WAH_GATE');
+const multi=parts('multi');
+assert.equal(multi.R_MID_A,'1 = LP_UP / 2 = MID_PLUS');
+assert.equal(multi.R_MID_B,'1 = LP_LO / 2 = MID_MINUS');
+assert.equal(multi.R_HIGH_A,'1 = SIG_IN / 2 = HIGH_PLUS');
+assert.equal(multi.R_HIGH_B,'1 = LP_UP / 2 = HIGH_MINUS');
+assert.equal(multi.R_SL,'1 = LP_LO / 2 = SUM_PLUS');
+assert.equal(multi.R_SM,'1 = MID_WET / 2 = SUM_PLUS');
+assert.equal(multi.R_SH,'1 = HIGH_WET / 2 = SUM_PLUS');
+console.log('PASS all 8 DIY figures and exports, connected terminals, jack/bypass, op-amp supplies, wah polarity and crossover topology');

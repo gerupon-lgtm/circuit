@@ -21,7 +21,7 @@ for icon in data['icons']:
     icon['src'] = icon['src'].split('?')[0] + '?v=' + release
 manifest.write_bytes((json.dumps(data, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
 html = re.sub(r'(href="\./(?:manifest\.webmanifest|icon-192\.png))\?v=[^"]+', r'\g<1>?v=' + release, html)
-for key, name in [('CORE','core.js'), ('SOUNDS','sounds.js'), ('DRAWING','schematic.js'), ('EXPORT','drawing-export.js'), ('BUILD_HELP','build-help.js'), ('UI','ui.js'), ('PWA','pwa.js')]:
+for key, name in [('CORE','core.js'), ('SOUNDS','sounds.js'), ('DRAWING','schematic.js'), ('HARDWARE_DRAWING','hardware-schematic.js'), ('EXPORT','drawing-export.js'), ('BUILD_HELP','build-help.js'), ('UI','ui.js'), ('PWA','pwa.js')]:
     html = html.replace('/*__'+key+'__*/', (root/name).read_text(encoding='utf-8'))
 # Bundle the trimmed recordings so the same page works offline and from file://.
 recordings = json.loads((root/'samples'/'catalog.json').read_text(encoding='utf-8'))

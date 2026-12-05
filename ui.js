@@ -853,7 +853,7 @@ function setupDiagram(){
  const scopes={LOW:'低域',MID:'中域',HIGH:'高域',MAIN:'回路',OUT:'出力'};
  const roles={'Input RC':'前段RC','Output RC':'後段RC','Op-amp':'オペアンプ','DRIVE / feedback':'DRIVE・帰還抵抗','Feedback capacitor':'帰還コンデンサ','Gain reference':'増幅率を決める枝','Clip series':'クリップ直列抵抗','Feedback pos':'帰還・正方向','Feedback neg':'帰還・負方向','Shunt pos':'対地・正方向','Shunt neg':'対地・負方向','Common TONE':'共通TONE','Output pad':'LEVEL手前の直列抵抗','Output level':'LEVEL可変抵抗'};
  const ns='http://www.w3.org/2000/svg';
- let doc;
+ let doc,model,hardware,caption;
  function display(index){
   for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(i===index));
   const page=doc.pages[index],svg=document.createElementNS(ns,'svg');
@@ -869,31 +869,54 @@ function setupDiagram(){
   }
   paper.replaceChildren(svg);paper.scrollLeft=0;
  }
- $('openBuildDiagram').onclick=$('openDiagram').onclick=()=>{
-  doc=null;paper.replaceChildren();tabs.replaceChildren();$('partsRows').replaceChildren();$('partsDetails').open=false;
+ function showDiagram(hardwareMode){
+  doc=hardwareMode?hardware:model;
+  paper.replaceChildren();tabs.replaceChildren();$('partsRows').replaceChildren();$('partsDetails').open=false;
   paper.classList.remove('zoom');zoom.setAttribute('aria-pressed','false');zoom.textContent='拡大';
-  try{
-   const current=projectParams();doc=CircuitDrawing.create(C,current);
-   const active=self=>self.mute?'ミュート':self.bypass?'原音':({rat:'RAT型',ts9:'TS-9風',wah:'オートワウ',feedback:'帰還クリップ',post:'後段クリップ',amp:'増幅',passive:'受動クリップ'}[self.topology]);
-   $('diagramCaption').textContent=current.bands?current.bands.map((b,i)=>bandNames[i]+'：'+active(b)).join(' ／ '):active(current)+' · '+(chosenSound?FactorySounds.families[chosenSound.family][1][chosenSound.index][0]:'個別設定');
-   doc.pages.forEach((page,i)=>{
-    const b=document.createElement('button');b.textContent=page.title.endsWith('TS active tone')?(current.bands?scopes[page.title.split('  / ')[0]]+'・':'')+'TSトーン段':page.title.endsWith('Auto wah')?(current.bands?scopes[page.title.split('  / ')[0]]+'・':'')+'ワウ検出・音声経路':page.title==='Signal routing'?'信号の流れ':scopes[page.title.split('  /  ')[0]]+'図';
-    b.onclick=()=>display(i);tabs.append(b);
-   });
-   for(const p of doc.parts){
-    const tr=document.createElement('tr');
-    for(const s of [p.ref,p.value,scopes[p.scope],(roles[p.role]||p.role)+(p.details?' · '+p.details:'')]){
-     const td=document.createElement('td');td.textContent=s;tr.append(td);
-    }$('partsRows').append(tr);
+  $('diagramHardware').setAttribute('aria-pressed',String(hardwareMode));
+  $('diagramModel').setAttribute('aria-pressed',String(!hardwareMode));
+  $('diagramCaption').textContent=hardwareMode?hardware.name+' · 製作例（9V電池・挿入部品）':caption;
+  $('diagramScope').textContent=hardwareMode?'同名の配線ラベルを結びます。線が交差しても接続点の●がなければ別の線です。GNDはアース、VREFは信号の中点です。試聴設定に連動しない固定値の作例です。実機での動作確認は未実施です。':'試聴モデルの接続と部品値です。VREFは信号の基準電圧です。';
+  $('diagramSource').hidden=!hardwareMode||hardware.type!=='wah';
+  $('partsSummary').textContent=hardwareMode?'部品・端子ごとの接続先':'パーツリスト';
+  $('diagramPartDetails').textContent=hardwareMode?'端子と接続先':'役割・特性';
+  const multi=model.multi;
+  doc.pages.forEach((page,i)=>{
+   const button=document.createElement('button'),scope=scopes[page.title.split('  /  ')[0]];
+   button.textContent=page.tab??(page.title.endsWith('TS active tone')?(multi?scope+'・':'')+'TSトーン段':page.title.endsWith('Auto wah')?(multi?scope+'・':'')+'ワウ検出・音声経路':page.title==='Signal routing'?'信号の流れ':scope+'図');
+   button.onclick=()=>display(i);tabs.append(button);
+  });
+  for(const p of doc.parts){
+   const tr=document.createElement('tr');
+   for(const value of [p.ref,p.value,hardwareMode?p.scope:scopes[p.scope],hardwareMode?p.details:(roles[p.role]||p.role)+(p.details?' · '+p.details:'')]){
+    const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
    }
-   display(0);
-  }catch(e){$('diagramCaption').textContent='回路設定を確認してください。'+e.message;}
+   $('partsRows').append(tr);
+  }
+  display(0);
+ }
+ $('wahSourceLink').href=HardwareSchematic.source;
+ $('diagramHardware').onclick=()=>showDiagram(true);
+ $('diagramModel').onclick=()=>showDiagram(false);
+ $('openBuildDiagram').onclick=$('openDiagram').onclick=()=>{
+  doc=null;model=null;hardware=null;
+  paper.replaceChildren();tabs.replaceChildren();$('partsRows').replaceChildren();
+  $('partsDetails').open=false;$('diagramScope').textContent='';$('diagramSource').hidden=true;
+  try{
+   const current=projectParams();
+   model=CircuitDrawing.create(C,current);
+   const active=p=>p.mute?'ミュート':p.bypass?'原音':({rat:'RAT型',ts9:'TS-9風',wah:'オートワウ',feedback:'帰還クリップ',post:'後段クリップ',amp:'増幅',passive:'受動クリップ'}[p.topology]);
+   caption=current.bands?current.bands.map((p,i)=>bandNames[i]+'：'+active(p)).join(' ／ '):active(current)+' · '+(chosenSound?FactorySounds.families[chosenSound.family][1][chosenSound.index][0]:'個別設定');
+   hardware=HardwareSchematic.create(CircuitDrawing,C.VERSION,current.bands?'multi':current.topology);
+   showDiagram(true);
+  }catch(e){doc=null;$('diagramCaption').textContent='回路設定を確認してください。'+e.message;}
+  $('diagramModes').hidden=!hardware;
   for(const id of ['diagramZoom','exportPdf','exportDxf'])$(id).disabled=!doc;
   dialog.showModal();
  };
  zoom.onclick=()=>{const on=paper.classList.toggle('zoom');zoom.setAttribute('aria-pressed',String(on));zoom.textContent=on?'全体表示':'拡大';};
  for(const [id,ext,mime] of [['exportPdf','pdf','application/pdf'],['exportDxf','dxf','application/dxf']]){
-  $(id).onclick=()=>{if(doc)download(new Blob([DrawingExport[ext](doc)],{type:mime}),'Diode-Circuit-Lab_'+(chosenSound?chosenSound.family+'-'+(chosenSound.index+1):'custom')+'_v'+C.VERSION+'.'+ext);};
+  $(id).onclick=()=>{if(doc)download(new Blob([DrawingExport[ext](doc)],{type:mime}),'Diode-Circuit-Lab_'+(doc===hardware?hardware.type+'-DIY-9V':chosenSound?chosenSound.family+'-'+(chosenSound.index+1):'custom')+'_v'+C.VERSION+'.'+ext);};
  }
  closeOnOutside(dialog);
 }

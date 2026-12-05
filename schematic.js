@@ -268,6 +268,6 @@ const CircuitDrawing = (() => {
     pages.push(...(multi?[flow,...bandPages]:[...bandPages,flow]),...extraPages);
     return {pages,parts,multi,width,height,version:core.VERSION};
   }
-  return {create,width,height};
+  return {create,sheet,width,height};
 })();
 if(typeof module==='object')module.exports=CircuitDrawing;

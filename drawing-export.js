@@ -57,7 +57,7 @@ const DrawingExport=(()=>{
           stream.push('h f');
         }
       }
-      text(22,25,10,'Diode Circuit Lab v'+doc.version+'     |     Signal model     |     '+(i+1)+' / '+list.length);
+      text(22,25,10,'Diode Circuit Lab v'+doc.version+'     |     '+(doc.label??'Signal model')+'     |     '+(i+1)+' / '+list.length);
       const content=stream.join('\n')+'\n',next=objects.length+2;
       add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 3 0 R >> >> /Contents '+next+' 0 R >>');
       add('<< /Length '+content.length+' >>\nstream\n'+content+'endstream');
