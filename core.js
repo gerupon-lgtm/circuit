@@ -1,6 +1,6 @@
-/* Diode Circuit Lab v0.15.0 | independent offline DSP */
+/* Diode Circuit Lab v0.16.0 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.15.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.16.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validate(p){validateTone(p);validateFeedback(p);
@@ -211,11 +211,11 @@ function pedalEffective(p){
 function pedalToneR(value,maxR=100000){return value>=100?0:maxR*10**(-2*value/100);}
 // Ideal unloaded voltage divider, driven by a low-impedance output.
 function outputGain(pedal,position=pedal.level){
- const x=position/100,pot=pedal.levelPot??100000,series=pedal.levelSeries??0,curve=pedal.levelCurve??'B';
- if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(pot)||pot<=0||!Number.isFinite(series)||series<0||!['A','B'].includes(curve))throw Error('出力段の設定を確認してください');
+ const x=position/100,pot=pedal.levelPot??100000,series=pedal.levelSeries??0,curve=pedal.levelCurve??'B',boost=pedal.outputBoostDb??0;
+ if(!Number.isFinite(x)||x<0||x>1||!Number.isFinite(pot)||pot<=0||!Number.isFinite(series)||series<0||!['A','B'].includes(curve)||!Number.isFinite(boost)||boost<0||boost>24)throw Error('出力段の設定を確認してください');
  // This illustrative audio taper gives 10% voltage at half rotation.
  const fraction=curve==='A'&&x>0&&x<1?Math.expm1(Math.log(81)*x)/80:x;
- return fraction*pot/(pot+series);
+ return fraction*pot/(pot+series)*10**(boost/20);
 }
 function unityPosition(pedal,dryRms,wetRms){
  if(dryRms<=1e-12||wetRms<=1e-12)return null;
@@ -226,6 +226,13 @@ function unityPosition(pedal,dryRms,wetRms){
 }
 function pedalScale(ch,level){return level===100?ch:ch.map(a=>Float32Array.from(a,x=>x*level/100));}
 async function processAudio(ch,p,progress=()=>{},yieldFn=()=>Promise.resolve(),rate=48000){
+ const {inputGainDb=0,...circuitParams}=p;
+ if(!Number.isFinite(inputGainDb)||inputGainDb < -36||inputGainDb > 24)throw Error('入力ゲインの範囲: −36〜+24 dB');
+ if(inputGainDb!==0){
+  const dry=pedalScale(ch,100*10**(inputGainDb/20));
+  const result=await processAudio(dry,circuitParams,progress,yieldFn,rate);
+  return {...result,params:p,dry};
+ }
  if(p.pedal?.enabled){const effective=pedalEffective(p),r=await processAudio(ch,effective,progress,yieldFn,rate),res=pedalToneR(p.pedal.tone,p.pedal.toneR??100000),cap=p.pedal.toneC??4.7;if(res&&(p.bands||!['rat','ts9','wah'].includes(p.topology))){rcFilter(r.A,'lp',res,cap,rate,true);rcFilter(r.B,'lp',res,cap,rate,true);}const raw={A:r.A,B:r.B},gainPercent=100*outputGain(p.pedal);return {...r,params:p,effective,pedalRaw:raw,A:pedalScale(raw.A,gainPercent),B:pedalScale(raw.B,gainPercent)};}
  if(p.bands)return multibandAudio(ch,p,progress,yieldFn,rate);validate(p);const pre=p.preTone??'off',post=p.postTone??'off';const src=rcFilter(ch,pre,p.preR??10000,p.preC??47,rate);const done=await (!p.topology||p.topology==='passive'?passiveAudio(src,p,progress,yieldFn):ampAudio(src,p,rate,progress,yieldFn));if(post!=='off'){rcFilter(done.A,post,p.postR??10000,p.postC??22,rate,true);rcFilter(done.B,post,p.postR??10000,p.postC??22,rate,true);}return done;}
 function parseWav(buffer){const d=new DataView(buffer),str=(o,n)=>String.fromCharCode(...new Uint8Array(buffer,o,n));if(d.byteLength<12||str(0,4)!=='RIFF'||str(8,4)!=='WAVE')throw Error('RIFF/WAVE（リトルエンディアン）のみ対応');let limit=d.getUint32(4,true)+8;if(limit>d.byteLength||limit<12)throw Error('WAVが途中で切れています');let fmt=null,data=null;for(let o=12;o+8<=limit;){const id=str(o,4),n=d.getUint32(o+4,true),q=o+8;if(q+n>limit)throw Error('WAVチャンクが不正です');if(id==='fmt '&&n>=16){let format=d.getUint16(q,true),channels=d.getUint16(q+2,true),rate=d.getUint32(q+4,true),align=d.getUint16(q+12,true),bits=d.getUint16(q+14,true),valid=bits;if(format===65534){if(n<40||d.getUint16(q+16,true)<22)throw Error('拡張WAVヘッダーが不正');valid=d.getUint16(q+18,true)||bits;format=d.getUint32(q+24,true);const guid=[0,0,16,0,128,0,0,170,0,56,155,113];if(guid.some((v,i)=>d.getUint8(q+28+i)!==v))throw Error('未対応の拡張WAV形式');}fmt={format,channels,rate,align,bits,valid};}else if(id==='data'&&!data)data={q,n};o=q+n+(n&1);}
