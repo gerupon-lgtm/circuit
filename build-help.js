@@ -12,6 +12,8 @@ const BuildHelp = (() => {
     amp: ['増幅器', 'オペアンプが入力を増幅します。抵抗が同じでも、部品の帯域や電圧を変えられる速さによって、高い音への追従が変わります。'],
     power: ['電源', '電源は増幅器の出力が振れる範囲を決めます。電源を下げると、大きい音で出力が頭打ちになりやすくなります。'],
     feedback: ['帰還回路', '出力の一部を入力側に戻して増幅率を決めます。抵抗で増幅の強さを、コンデンサで強く増幅する音域を変えられます。'],
+    sdTone:['SD-1風のトーン','前半のローパスと後半の帰還回路で高域を調整します。値を上げると高域が強くなります。'],
+    xCompressor:['X100風のコンプレッサー','強く弾いたときの信号を歪み段の前で抑えます。圧縮開始は入力電圧の目安、アタックは効き始め、リリースは元の増幅に戻る速さです。'],
     tsFilter:['TSトーン','1 kΩとコンデンサで高域を落とし、次の増幅段で明るさを調整します。容量を大きくすると音が丸くなります。'],
     wahDetector:['感度と反応時間','検出アンプのRfを上げると小さな入力にも反応します。充電抵抗を増やすと開くのが遅くなり、放電抵抗を増やすと戻りがゆっくりになります。'],
     wahFilter:['ワウの音域とMIX','C5・C6の容量をそろえて大きくすると低い音域で動きます。MIXを上げると動く帯域を強調し、下げると低音を残します。'],
@@ -100,7 +102,7 @@ const BuildHelp = (() => {
     reset: ['初期値に戻す', '回路の設定を初期値に戻します。作った条件を記録したい場合は、先に設定・検証JSONを保存できます。']
   };
   const aliases = {
-    tsTone:'tsFilter',tsTaper:'tsFilter',tsCap:'tsFilter',wahAttack:'wahDetector',wahRelease:'wahDetector',wahHold:'wahDetector',wahCap:'wahFilter',wahMix:'wahFilter',
+    xThreshold:'xCompressor',xAttack:'xCompressor',xRelease:'xCompressor',tsTone:'tsFilter',tsTaper:'tsFilter',tsCap:'tsFilter',wahAttack:'wahDetector',wahRelease:'wahDetector',wahHold:'wahDetector',wahCap:'wahFilter',wahMix:'wahFilter',
     ratR2:'ratFeedback', ratC2:'ratFeedback', ratFilterR:'ratFilter', ratFilterC:'ratFilter', routing:'route', topology:'layout', opamp:'amp', r:'resistor',
     preTone:'pre', postTone:'post', saveA:'save', saveB:'save'
   };

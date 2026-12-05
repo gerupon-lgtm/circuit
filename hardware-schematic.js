@@ -97,6 +97,7 @@ const HardwareSchematic = (() => {
   amp:['非反転アンプ','Non-inverting boost'],
   feedback:['帰還クリップ','Feedback overdrive'],
   post:['後段クリップ','Post-amp distortion'],
+  sd1:['SD-1風オーバードライブ','SD-1-style overdrive'],
   ts9:['TS-9風オーバードライブ','TS-style overdrive'],
   rat:['RAT風ディストーション','RAT-style distortion'],
   wah:['オートワウ','Auto wah'],
@@ -217,6 +218,43 @@ const HardwareSchematic = (() => {
   }
   sections.push(outputSection('AMP_B_OUT'),...powerPages(['U1']),caseWiring);
   return sections;
+ }
+
+ function sdPages(){
+  return [
+   {...bufferSection,rows:[
+    ...bufferSection.rows.filter(row=>!['C3','R_BIAS'].includes(row[0])),
+    ['C3','18 nF film','cap','BUF_DC','SIG_IN'],
+    ['R_BIAS','100 kOhm','r','SIG_IN','VREF'],
+   ],notes:['Q1: 2SK30ATM-GR input buffer from the standard through-hole example.',
+            'The 18 nF capacitor isolates DC; R_BIAS sets the AC input bias.']},
+   {tab:'増幅・非対称クリップ',title:'Asymmetric feedback overdrive',rows:[
+    ['U1A',dualAmp,'ampA','SIG_IN','AMP_OUT','AMP_MINUS'],
+    ['RG1','4.7 kOhm','r','AMP_MINUS','GAIN_REF1'],
+    ['CG1','47 nF film','cap','GAIN_REF1','VREF'],
+    ['RF1','33 kOhm','r','AMP_MINUS','DRIVE_R'],
+    ['VR_DRIVE','1 MOhm B / DRIVE','pot','AMP_OUT','DRIVE_R','DRIVE_R'],
+    ['D_CLIPA','1N4148','diode','AMP_OUT','CLIP_MID'],
+    ['D_CLIPB','1N4148','diode','CLIP_MID','AMP_MINUS'],
+    ['D_CLIPC','1N4148','diode','AMP_MINUS','AMP_OUT'],
+   ],notes:['The cathode band is on K. The two-series branch faces opposite to D_CLIPC.']},
+   {tab:'SDトーン段',title:'SD active tone',rows:[
+    ['R_TONE_IN','10 kOhm','r','AMP_OUT','TONE_LP'],
+    ['C_TONE_IN','18 nF film','cap','TONE_LP','VREF'],
+    ['U1B',dualAmp,'ampB','TONE_LP','AMP_B_OUT','TONE_FB'],
+    ['R_TONE_FB','10 kOhm','r','TONE_FB','AMP_B_OUT'],
+    ['C_TONE_FB','10 nF film','cap','TONE_FB','AMP_B_OUT'],
+    ['VR_TONE','20 kOhm B / TONE','pot','TONE_LP','TONE_FB','TONE_W'],
+    ['R_TONE_W','470 Ohm','r','TONE_W','TONE_CAP'],
+    ['C_TONE_W','27 nF film','cap','TONE_CAP','VREF'],
+   ],notes:['The 20 kOhm linear pot is a through-hole substitution for the original taper.']},
+   {tab:'出力・LEVEL',title:'Output coupling and LEVEL',rows:[
+    ['C_OUT','1 uF / 16 V','cap+','AMP_B_OUT','LEVEL_R'],
+    ['R_OUT','4.7 kOhm','r','LEVEL_R','LEVEL_IN'],
+    ['VR_LEVEL','10 kOhm B / LEVEL','pot','GND','LEVEL_IN','FX_OUT'],
+   ],notes:['Pass the wiper to the ON throw of the shared 3PDT wiring.']},
+   ...powerPages(['U1']),caseWiring,
+  ];
  }
 
  function differenceRows(chip,part,a,b,out){
@@ -570,11 +608,11 @@ const HardwareSchematic = (() => {
  }
  function create(drawing,version,type='wah'){
   const reference=type==='wah';
-  const pagesData=reference?wahPages:type==='multi-lead'?midLeadPages():type==='multi'?multiPages():singlePages(type);
+  const pagesData=reference?wahPages:type==='multi-lead'?midLeadPages():type==='multi'?multiPages():type==='sd1'?sdPages():singlePages(type);
   const [name,title]=hardwareNames[type];
   const parts=[],pages=[];
   for(const [index,section] of pagesData.entries()){
-   const sheetNumber=index+1+(type==='wah'?2:['passive','multi','multi-lead'].includes(type)?0:1);
+   const sheetNumber=index+1+(type==='wah'?2:['passive','multi','multi-lead','sd1'].includes(type)?0:1);
    const page=drawing.sheet(title+' / DIY 9 V / '+sheetNumber+'  '+section.title);
    page.tab=section.tab;
    page.txt(30,76,'Connect every matching net label. NC = leave open. GND and VREF are different nets.',17);
@@ -589,7 +627,7 @@ const HardwareSchematic = (() => {
    pages.push(page);
   }
   if(reference)pages.unshift(foldedFilter(drawing),detectorSchematic(drawing));
-  else{
+  else if(type!=='sd1'){
    const schematic=gainSchematic(drawing,type,pagesData);
    if(schematic)pages.unshift(schematic);
   }

@@ -4,7 +4,7 @@ const drawing=require('./schematic');
 const hardware=require('./hardware-schematic');
 const exporter=require('./drawing-export');
 
-const documents=Object.fromEntries(['passive','amp','feedback','post','ts9','rat','wah','multi','multi-lead']
+const documents=Object.fromEntries(['passive','amp','feedback','post','ts9','sd1','rat','wah','multi','multi-lead']
  .map(type=>[type,hardware.create(drawing,'0.17.0',type)]));
 for(const [type,doc] of Object.entries(documents)){
  const refs=new Map(doc.parts.map(part=>[part.ref,part.details]));
@@ -39,6 +39,11 @@ assert.equal(wah.D1,'A = RECT / K = ENV');
 assert.equal(wah.D2,'A = GND / K = RECT');
 assert.equal(wah.C9,'+ = RECT_AC / - = RECT');
 assert.equal(wah.VR3,'1 = DEPTH_BIAS / 3 = ENV / 2 W = WAH_GATE');
+const sd=parts('sd1');
+assert.equal(sd.D_CLIPA,'A = AMP_OUT / K = CLIP_MID');
+assert.equal(sd.D_CLIPB,'A = CLIP_MID / K = AMP_MINUS');
+assert.equal(sd.D_CLIPC,'A = AMP_MINUS / K = AMP_OUT');
+assert.equal(sd.VR_TONE,'1 = TONE_LP / 3 = TONE_FB / 2 W = TONE_W');
 const multi=parts('multi');
 assert.equal(multi.R_MID_A,'1 = LP_UP / 2 = MID_PLUS');
 assert.equal(multi.R_MID_B,'1 = LP_LO / 2 = MID_MINUS');
@@ -73,4 +78,4 @@ for(const [i,resistance] of r.entries()){
 }
 assert.equal(value('C_M_HP'),leadPreset.bands[1].postC);
 assert.equal(value('C_H_HP'),leadPreset.bands[2].postC);
-console.log('PASS all 9 DIY figures and exports, connected terminals, jack/bypass, op-amp supplies, wah polarity and crossover topology');
+console.log('PASS '+Object.keys(documents).length+' DIY figures and exports, connected terminals, jack/bypass, op-amp supplies, diode polarity and crossover topology');
