@@ -19,7 +19,7 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
    assert.match(dxf,/\$INSUNITS\r\n70\r\n4/);total++;
   }
  }
- assert.equal(total,31);
+ assert.equal(total,34);
  const fs=require('node:fs'),bytes=fs.readFileSync(__dirname+'/samples/guitar-3.wav');
  const take=core.parseWav(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
  // The asymmetric mid stage generates a slow waveform offset on real picks.
@@ -98,6 +98,23 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
  const si=envelope(0,1),led=envelope(1,1);
  assert(si>led && led>.1 && led>envelope(1,.25)*2);
  assert.equal(led,envelope(2,1));
+ const sd=sounds.create('sd1',0);
+ assert.deepEqual([sd.branches.pos.length,sd.branches.neg.length],[2,1]);
+ const sdTone=async sdTone=>{
+  const p={...sd,sdTone,os:1};
+  const wave=[Float32Array.from({length:3200},(_,i)=>.001*Math.sin(2*Math.PI*2400*i/32000))];
+  return core.stats([(await core.processAudio(wave,p,undefined,undefined,32000)).B[0].slice(1000)]).rms;
+ };
+ assert(await sdTone(100)>3*await sdTone(0));
+ const rock=await Promise.all([0,1].map(async mode=>{
+  const p={...sounds.create('x100',mode),os:1};
+  const quiet=take.ch.map(wave=>Float32Array.from(wave,x=>x*.25));
+  return Promise.all([quiet,take.ch].map(ch=>core.processAudio(ch,p,undefined,undefined,take.rate)));
+ }));
+ assert(rock[0][0].imax<1e-6 && rock[0][1].imax>1e-4);
+ assert(rock[1][0].imax>1e-4 && rock[1][1].ampB.sat>rock[0][1].ampB.sat);
+ const withoutCompression=await core.processAudio(take.ch,{...sounds.create('x100',0),os:1,xThreshold:1},undefined,undefined,take.rate);
+ assert(core.stats(withoutCompression.B).rms>core.stats(rock[0][1].B).rms);
  const base=sounds.create('ts9',0);
  const sine=f=>Float32Array.from({length:6400},(_,i)=>.0001*Math.sin(2*Math.PI*f*i/32000));
  const amplitude=async (f,tone,taper=base.tsTaper)=>core.stats([(await core.processAudio([sine(f)],{...base,os:1,tsTone:tone,tsTaper:taper},undefined,undefined,32000)).B[0].slice(2000)]).rms;
