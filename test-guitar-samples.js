@@ -5,7 +5,7 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const core=require('./core');
-const expected={'guitar-1':6.72,'guitar-2':3.53,'guitar-3':9.41};
+const expected={'guitar-1':5.56,'guitar-2':3.53,'guitar-3':9.41};
 (async()=>{
  const file=path.join(__dirname,'index.html');
  const html=fs.readFileSync(file,'utf8');
@@ -18,6 +18,10 @@ const expected={'guitar-1':6.72,'guitar-2':3.53,'guitar-3':9.41};
   assert.equal(ch.length,1);assert.equal(rate,32000);assert.equal(bits,16);
   assert.equal(ch[0].length/rate,expected[clip.id]);assert.equal(clip.seconds,expected[clip.id]);assert.equal(clip.spc,clip.id==='guitar-2');
   assert.equal(ch[0][0],0);assert.equal(ch[0].at(-1),0);
+  if(clip.id==='guitar-1'){
+   const level=(start,end)=>core.stats([ch[0].slice(start*rate,end*rate)]).rms;
+   assert(level(0,.04)<.012&&level(.09,.14)>.09&&level(5.43,5.54)<.001);
+  }
   const stats=core.stats(ch);assert(stats.peak<1&&stats.rms>.01);
  }
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
@@ -39,12 +43,22 @@ const expected={'guitar-1':6.72,'guitar-2':3.53,'guitar-3':9.41};
   assert(await el('pedalLoop').isChecked());
   await page.waitForFunction(()=>document.getElementById('pedalSeek').valueAsNumber>2.8);
   await page.waitForFunction(()=>document.getElementById('pedalSeek').valueAsNumber<.7&&document.getElementById('pedalPlay').textContent==='一時停止');
-  await el('pedalStop').click();
+  await el('pedalStomp').click();await el('nextSample').click();await ready();
+  await page.waitForFunction(()=>document.querySelector('#pedalPlay').textContent==='一時停止');
+  assert.equal(await el('pedalSample').inputValue(),'guitar-3');assert.equal(await el('pedalOnText').innerText(),'BYPASS');
+  await el('pedalStop').click();await el('prevSample').click();await ready();
+  assert.equal(await el('dockSourceName').innerText(),'音の切れ SPC');assert.equal(await el('pedalPlay').innerText(),'再生');
+  await el('pedalPlay').click();await page.waitForFunction(()=>document.querySelector('#pedalPlay').textContent==='一時停止');
+  await page.evaluate(()=>{
+   document.querySelector('#nextSample').click();
+   document.querySelector('#pedalStop').click();
+  });
+  await ready();assert.equal(await el('pedalPlay').innerText(),'再生');
   await el('viewBench').click();
   await page.goto(pathToFileURL(file).href+'?view=bench&layout=all');await ready();
   await el('kind').selectOption('guitar-1');
   assert(await el('demoFreq').isDisabled());assert(await el('demoAmp').isDisabled());assert(await el('demoDynamics').isDisabled());
-  await el('demo').click();await ready();assert.match(await el('info').innerText(),/6\.720 s/);
+  await el('demo').click();await ready();assert.match(await el('info').innerText(),/5\.560 s/);
   await el('kind').selectOption('sine');assert(await el('demoFreq').isEnabled());assert(await el('demoAmp').isEnabled());
   await el('demo').click();await ready();assert.match(await el('info').innerText(),/demo-sine/);
   assert.deepEqual(errors,[]);console.log('PASS 3 trimmed WAVs, exact embedded bytes, silent loop boundaries, offline file playback, PLAY/BUILD source selection');

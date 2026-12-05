@@ -11,7 +11,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const ready=()=>page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('処理完了')&&!document.querySelector('#dockSample').disabled);
   const id=s=>page.locator('#'+s);
   await ready();
-  await id('dockSample').click();await page.locator('[data-sample="sine"]').click();await ready();
+  await id('dockSample').click();await page.locator('[data-sample-group="signal"]').click();await page.locator('[data-sample="sine"]').click();await ready();
   await id('preset').selectOption('rat');await ready();
   assert.equal(await id('rf').inputValue(),'33000');
   await id('potTone').fill('80');await id('potTone').dispatchEvent('change');await ready();

@@ -93,7 +93,7 @@ const core = require('./core.js');
   await page.setViewportSize({width:411,height:900});
   assert(!(await field('bandSelect').isVisible()));
   assert.equal(await field('topology').inputValue(),'feedback');
-  await field('dockSample').click();await page.locator('[data-sample="sine"]').click();await ready();
+  await field('dockSample').click();await page.locator('[data-sample-group="signal"]').click();await page.locator('[data-sample="sine"]').click();await ready();
   await field('playSupply').selectOption('5');await ready();
   assert.match(await field('playSupplyNote').innerText(),/NJM4558.*8〜36 V/);
   const notice=field('playSupplyNote');
@@ -199,6 +199,7 @@ const core = require('./core.js');
   await ready();await close();await field('viewPedal').click();await ready();
   if(await field('pedalOnText').innerText()==='BYPASS')await field('pedalStomp').click();
   assert.equal(await field('pedalOnText').innerText(),'EFFECT ON');
+  assert(await field('pedalMatch').isChecked());await field('pedalMatch').uncheck();
   await field('pedalPlay').click();await page.waitForFunction(()=>window.outputs.length>0);
   await page.evaluate(async()=>{
    const body=`class Tap extends AudioWorkletProcessor{process(inputs){const a=inputs[0][0];if(a)this.port.postMessage({time:currentTime,data:a.slice()});return true;}}registerProcessor('pcm-tap',Tap);`;
@@ -226,6 +227,13 @@ const core = require('./core.js');
   assert(measured.count>measured.expected-140 && measured.min>.01 && measured.max-measured.min>.025 &&
    measured.step<.005 && measured.phaseError<1/48000,JSON.stringify(measured));
   console.log('PASS rendered audio handover',measured);
+  // Capture the phase-aligned handover above before doing multiple footswitch operations.
+  const audible=level=>page.waitForFunction(v=>window.pcm.length&&Math.abs(pcm.at(-1).data.at(-1)-v)<.0003,level);
+  await field('pedalMatch').check();await audible(.018);
+  await field('pedalStomp').click();await audible(.018);
+  await field('pedalStomp').click();await pot('potLevel',50);await audible(.009);
+  await pot('potLevel',100);await audible(.018);
+  await field('pedalMatch').uncheck();await page.waitForFunction(()=>pcm.at(-1).data.at(-1)>.04);
   const startsBefore=await page.evaluate(()=>starts.length);
   await field('playSupply').selectOption('5');await ready();
   assert.equal(await field('preset').inputValue(),'od');
