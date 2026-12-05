@@ -158,7 +158,7 @@ const core = require('./core.js');
   assert(!(await field('blockDialog').locator('#branch-neg').isVisible()));
   await outside(true);assert.match(await block('pos',0).innerText(),/TLHR4400/);
   await block('layout',0).click();await field('topology').selectOption('post');await close();
-  assert(await block('resistor',0).isVisible());assert.match(await block('pos',0).locator('xpath=../..').innerText(),/増幅後/);
+  assert(await block('resistor',0).isVisible());assert.match(await block('pos',0).evaluate(el=>el.closest('.map-network').innerText),/増幅後/);
   await block('route').click();await field('routing').selectOption('multi');await field('splitLo').fill('360');await close();
   assert.equal(await page.locator('#overviewBands article').count(),3);
   await block('pre',1).click();await field('preTone').selectOption('lp');await field('preR').fill('8200');await close();

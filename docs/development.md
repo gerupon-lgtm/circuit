@@ -1,6 +1,6 @@
 # 開発・検証・公開の手引き
 
-対象は v0.9.1（2026年12月5日）、キャッシュ識別子は `20261205-091` です。公開先は GitHub Pages の `main` ブランチ直下で、独自ドメインは [CNAME](../CNAME) で指定しています。[この版のアプリのソース](https://github.com/gerupon-lgtm/circuit/tree/bc696f6ab0081e330d89855869c670df756e2451) · [公開アプリ](https://circuit.sikumilab.com/?v=0.9.1)
+対象は v0.10.0（2026年12月5日）、キャッシュ識別子は `20261205-100` です。公開先は GitHub Pages の `main` ブランチ直下で、独自ドメインは [CNAME](../CNAME) で指定しています。[公開アプリ](https://circuit.sikumilab.com/?v=0.10.0)
 
 ## 手元で動かす
 
@@ -26,6 +26,7 @@ python -m http.server 8000 --bind 127.0.0.1
 | 画面構成、筐体の大きさ、狭い画面の配置、版表示 | [index.template.html](../index.template.html)。生成済みの [index.html](../index.html) はビルド時に書き換わります。 |
 | 部品の定数、プリセット、回路計算、内蔵演奏、WAVの入出力 | [core.js](../core.js)。ブラウザを起動せずにNode.jsで計算を検証できます。 |
 | PLAY／BUILDの切り替え、回路図の編集、試聴 | [ui.js](../ui.js)。`bootPedal` が起動時の画面と初期音源を決め、`projectParams` が画面の値を計算用にまとめます。 |
+| BUILDの項目解説 | [build-help.js](../build-help.js) に項目別の説明と開閉処理をまとめています。解説はビルド時にHTMLに埋め込まれ、オフラインでも使えます。 |
 | ツマミを動かしたときの音 | [ui.js](../ui.js) の `applyPots` と `crossfadePlayback`。新しい音が用意できたら再生位置をそろえ、120 ms重ねて切り替えます。LEVELは再生ゲインを変更します。 |
 | インストール情報とアイコン | [manifest.webmanifest](../manifest.webmanifest)、[192 px](../icon-192.png)、[512 px](../icon-512.png)。`id`・`start_url`・`scope` は `./` を使用。 |
 | 更新の検出と画面表示／オフライン用の保存 | [pwa.js](../pwa.js) が新版を確認し、[sw.js](../sw.js) がHTML・マニフェスト・アイコンを版ごとに保存します。 |
@@ -48,8 +49,11 @@ python -m http.server 8000 --bind 127.0.0.1
 npm install --no-save --package-lock=false playwright@1.55.0
 npx playwright install chromium
 node test-play-map.js
+node test-build-help.js
 node test-pwa.js
 ```
+
+[test-build-help.js](../test-build-help.js) は各画面で解説を開き、範囲外タップ・閉じるボタン・Escで解説だけが閉じることを確認します。
 
 [test-play-map.js](../test-play-map.js) は、回路の選択、枠からの編集、ツマミ操作中の再生、複数の縦横画面サイズ、5 V注意表示の位置と消去を確認します。[test-pwa.js](../test-pwa.js) はローカルHTTPサーバーを自分で起動し、初回保存、切断後の再起動、新旧2版を使った更新を確認します。インストール済みのChromeを使う場合は環境変数 `CHROMIUM_PATH` に実行ファイルの絶対パスを指定できます。GitHub ActionsはNode.js 22とPlaywright 1.55.0を使います。
 
@@ -62,7 +66,7 @@ node test-pwa.js
 3. 現行版を確認する [test-browser.py](../test-browser.py) の期待版（タイトル・JSON）、READMEの公開リンクと版表示、変更履歴を更新します。計算・画面・PWAのテストを行い、生成した配信用ファイルも一緒に `main` に反映します。
 4. GitHub ActionsのPages配信完了後、公開URLでヘッダと下部の版表示を確認します。旧版を開いた状態でヘッダの版番号を押し、**更新あり → 新版に切り替える** を確認します。切り替え後、オフラインで再度起動できることも確認します。
 
-公開リンクの `?v=0.9.1` は利用者が開く版付きURLです。アプリ自身が新版に切り替えるときは `?v=20261205-091` の形式で、保存済みの版を指定します。新しいワーカーは必要なファイルをまとめて取得し、HTMLの識別子が一致してから有効になります。通常の起動ではネットワークを先に試し、通信失敗や古いHTMLが返ったときは保存済みの版を使います。試聴中に新版が見つかっても、利用者が切り替えを押すまで開いている画面を再読み込みしません。
+公開リンクの `?v=0.10.0` は利用者が開く版付きURLです。アプリ自身が新版に切り替えるときは `?v=20261205-100` の形式で、保存済みの版を指定します。新しいワーカーは必要なファイルをまとめて取得し、HTMLの識別子が一致してから有効になります。通常の起動ではネットワークを先に試し、通信失敗や古いHTMLが返ったときは保存済みの版を使います。試聴中に新版が見つかっても、利用者が切り替えを押すまで開いている画面を再読み込みしません。
 
 検証手順を組み立てた際の参考資料は、[FMオペラボの検証タスク](https://github.com/gerupon-lgtm/fmoplab/blob/main/docs/tasks.md) です。
 

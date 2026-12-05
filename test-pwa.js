@@ -62,6 +62,10 @@ async function test() {
     await launch.locator('#viewBench').click();
     await launch.locator('[data-block="power"]').first().click();
     assert.equal(await launch.locator('#supply').inputValue(),'5');
+    await launch.locator('#blockDialog [data-help="supply"]').tap();
+    assert.match(await launch.locator('#buildHelpText').innerText(), /9 Vから5 V/);
+    await launch.locator('#buildHelpClose').tap();
+    assert(await launch.locator('#blockDialog').isVisible());
     await launch.close();
     console.log('PASS offline launch, generated audio and BUILD editing');
 
