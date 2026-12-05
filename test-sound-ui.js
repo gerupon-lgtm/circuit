@@ -18,6 +18,24 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const ready=()=>page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('処理完了')&&!document.querySelector('#dockSample').disabled);
   const id=s=>page.locator('#'+s);
   await ready();
+  for(const [width,height] of [[320,480],[390,760],[640,280],[844,390],[1320,1000]]){
+   await page.setViewportSize({width,height});
+   const states=await page.evaluate(()=>{
+    const button=document.getElementById('pedalStomp');
+    function measure(){
+     const led=document.getElementById('pedalLed'),label=document.getElementById('pedalOnText');
+     const position=node=>{const {x,y}=node.getBoundingClientRect();return {x,y};};
+     return {led:position(led),label:position(label),lit:led.classList.contains('on'),text:label.textContent};
+    }
+    const on=measure();button.click();const off=measure();button.click();
+    return {on,off};
+   });
+   assert.deepEqual(states.on.led,states.off.led);
+   assert.deepEqual(states.on.label,states.off.label);
+   assert.equal(states.on.lit,true);assert.equal(states.on.text,'EFFECT ON');
+   assert.equal(states.off.lit,false);assert.equal(states.off.text,'BYPASS');
+  }
+  await page.setViewportSize({width:390,height:760});
   await id('pedalSample').selectOption('guitar-3');await ready();
   await id('preset').selectOption('ts9');await ready();
   await id('openDiagram').click();await id('sheetTabs').getByRole('button',{name:'TSトーン段'}).click();
