@@ -1,0 +1,41 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:760},hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.setDefaultTimeout(45000);
+  await page.route('https://circuit.test/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(__dirname+'/index.html')}));
+  await page.goto('https://circuit.test/');
+  const ready=()=>page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('処理完了')&&!document.querySelector('#dockSample').disabled);
+  const id=s=>page.locator('#'+s);
+  await ready();
+  await id('dockSample').click();await page.locator('[data-sample="sine"]').click();await ready();
+  await id('preset').selectOption('rat');await ready();
+  assert.equal(await id('rf').inputValue(),'33000');
+  await id('openDiagram').click();await id('partsDetails').locator('summary').click();
+  assert.match(await id('partsRows').innerText(),/33 kOhm/);
+  for(const [button,magic] of [['exportPdf','%PDF'],['exportDxf','SECTION']]){
+   const downloaded=page.waitForEvent('download');await id(button).click();
+   const f=await downloaded;assert(fs.readFileSync(await f.path(),'utf8').includes(magic));
+  }
+  await page.keyboard.press('Escape');assert.equal(await id('diagramDialog').isVisible(),false);
+  const sounds=()=>page.locator('[data-sounds]:visible').first().click();
+  await sounds();await id('soundList').getByRole('button',{name:/クランチ/}).click();await ready();
+  assert.equal(await id('rf').inputValue(),'12000');
+  await sounds();await id('soundFamily').selectOption('multi');
+  await id('soundList').getByRole('button',{name:/全帯域ドライブ/}).click();await ready();
+  assert.equal(await id('preset').inputValue(),'multi');
+  await id('openDiagram').click();assert.equal(await id('sheetTabs').locator('button').count(),4);
+  await id('sheetTabs').getByRole('button',{name:'中域図'}).click();
+  assert.match(await id('diagramPaper').innerText(),/MID/);
+  await id('diagramZoom').click();assert.equal(await id('diagramZoom').getAttribute('aria-pressed'),'true');
+  await page.touchscreen.tap(1,1);assert.equal(await id('diagramDialog').isVisible(),false);
+  await id('viewBench').click();
+  await page.locator('button[data-block=feedback][data-band="1"]').click();
+  await id('rf').fill('41000');await id('blockDone').click();
+  await id('openDiagram').click();await id('partsDetails').locator('summary').click();assert.match(await id('partsRows').innerText(),/41 kOhm/);
+  assert(!errors.length,errors.join('\n'));console.log('PASS mobile PLAY and BUILD, RAT, multiband editing, current values, PDF/DXF downloads and outside dismissal');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

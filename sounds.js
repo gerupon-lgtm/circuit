@@ -1,0 +1,67 @@
+// Factory sounds are assembled afresh so edits never mutate another sound or band.
+const FactorySounds = (() => {
+  const C = typeof module === 'object' ? require('./core') : DiodeCore;
+  const families = {
+    passive: ['ダイオードのみ', [
+      ['シリコン対称', '正負1本ずつ。波形の上下を同じように制限。', {}],
+      ['ゲルマニウム', '小さい入力から柔らかく歪む。', {pair:'ge', drive:18}],
+      ['片側LED', '片側の余裕を広げて非対称に歪ませる。', {pos:['red'], neg:['si'], drive:20}]
+    ]],
+    clean: ['クリーンブースト', [
+      ['素直なブースト', '全帯域を軽く持ち上げる。', {}],
+      ['トレブル', '低音を削り、弦の輪郭を強く出す。', {preTone:'hp',preR:10000,preC:47,rf:47000}],
+      ['ウォーム', '高音を丸めて太い単音向きに。', {postTone:'lp',postR:10000,postC:15,rf:33000}]
+    ]],
+    od: ['オーバードライブ風', [
+      ['標準', '対称の帰還クリップ。ピッキングの強弱を残す。', {}],
+      ['ミッド押し', '低音を整理し、中域を強く歪ませる。', {cgNF:68,rf:150000,postTone:'lp',postC:6.8}],
+      ['太い非対称', '低音も増幅し、片側だけ深くクリップ。', {rf:120000,pos:['si','si'],neg:['ge']}]
+    ]],
+    dist: ['ディストーション風', [
+      ['標準', 'シリコン2本で増幅後の波形を制限。', {}],
+      ['タイト', '増幅前に低音を削り、刻みの輪郭を出す。', {preTone:'hp',preC:82,rf:390000}],
+      ['太いLED', 'LEDの広い振幅と高域カットを組み合わせる。', {pair:'red',rf:470000,postTone:'lp',postC:10}]
+    ]],
+    fuzz: ['爆歪み・ファズ風', [
+      ['標準', '深い対称クリップで音を伸ばす。', {}],
+      ['ざらつく非対称', '正側を開放し、負側だけを低い電圧で制限。', {pos:[],neg:['ge'],preTone:'hp',preC:100}],
+      ['丸いファズ', '高音を大きく落とし、太い旋律向きに。', {pair:'ge',postTone:'lp',postC:22}]
+    ]],
+    sat: ['オペアンプ飽和', [
+      ['標準', '増幅器が電源の振幅上限に当たる歪み。', {}],
+      ['軽い飽和', '増幅量を下げ、強く弾いた音だけをつぶす。', {rf:100000}],
+      ['鋭い飽和', '低音を削り、高い音を強く増幅。', {preTone:'hp',preC:47,rf:680000}]
+    ]],
+    rat: ['RAT型', [
+      ['アタック', '試聴で選んだ33 kΩ。ピッキング直後の歪みを基準に。', {}],
+      ['浅め', '4.7 kΩ。弦の強弱が残る軽い歪み。', {rf:4700}],
+      ['クランチ', '12 kΩ。弦の輪郭と歪みを両立。', {rf:12000}],
+      ['ディープ', '82 kΩ。強い圧縮感と長いサステイン。', {rf:82000}]
+    ]],
+    multi: ['3帯域ディストーション', [
+      ['低音クリーン', '低域は原音、中域は帰還クリップ、高域は後段クリップ。', {}],
+      ['中域リード', '中域を太く歪ませて前に出し、高域を抑える。', {}],
+      ['全帯域ドライブ', '低域はシリコン、中域は非対称、高域はLEDで歪ませて合成。', {}]
+    ]]
+  };
+  function single(family, variation = {}) {
+    const {pair='si',pos=[pair],neg=[pair],...values} = variation;
+    return {...C.DEFAULTS,...C.PRESETS[family],...values,
+      branches:{pos:pos.map(t=>C.part(t)),neg:neg.map(t=>C.part(t))}};
+  }
+  function create(family, index) {
+    const variation = families[family][1][index][2];
+    if (family !== 'multi') return single(family,variation);
+    const settings = [
+      [['clean',{bypass:true}],['od',{pair:'ge',rf:100000}],['dist',{pair:'red'}]],
+      [['clean',{bypass:true,mixDb:-5}],['od',{rf:330000,mixDb:4,pos:['si','si'],neg:['ge']}],['dist',{mixDb:-10,limit:true}]],
+      [['dist',{}],['dist',{pos:['ge','si'],neg:['si']}],['dist',{pair:'red'}]]
+    ][index];
+    const bands = settings.map(([family,values]) => ({
+      mixDb:0,delayMs:0,bypass:false,mute:false,invert:false,limit:false,...single(family,values)
+    }));
+    return {bands,splitLo:index===1?400:250,splitHi:index===1?1600:2000};
+  }
+  return {families,create};
+})();
+if (typeof module === 'object') module.exports=FactorySounds;

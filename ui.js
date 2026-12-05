@@ -1,27 +1,36 @@
 (()=>{'use strict';const C=DiodeCore,$=id=>document.getElementById(id),keys=['r','vfs','drive','os','rg','rf','supply','headroom','gbw','slew','a0db','preR','preC','postR','postC','cfPF','cgNF'], selectors=['topology','diode','opamp','preset','supplyMode','preTone','postTone'],modes=['dry','A','B'],colors=['#aabac9','#f2ae73','#55d4c3'];let input=null,result=null,filename='demo-sine',demoKind='sine',busy=false,dirty=false,analysis=null,analysisState=null,mode='dry',ctx=null,voice=null,buffers=null,playing=false,startTime=0,startOffset=0,offset=0,raf=0,reference=null,branches={pos:[C.part()],neg:[C.part()]};
+const ratKeys=['ratR2','ratC2','ratFilterR','ratFilterC'];
+let chosenSound=null;
 const liveVoices=new Set();
 const FADE_SECONDS=.12;
 let potRender=false,potQueued=false,potTimer=0,swapTimer=0;
 const db=x=>x>0?20*Math.log10(x):-Infinity, fmt=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—', dbstr=x=>x===-Infinity?'−∞':fmt(x,1), yieldUI=()=>new Promise(r=>setTimeout(r,0));
-function params(){const p={...C.DEFAULTS,branches:{pos:branches.pos.map(d=>({...d})),neg:branches.neg.map(d=>({...d}))}};for(const k of keys){if($(k).value.trim()==='')throw Error('空欄の特性値があります');p[k]=Number($(k).value);}p.supply/=2;for(const k of ['topology','opamp','supplyMode','preTone','postTone'])p[k]=$(k).value;return C.validate(p);}
+function params(){const p={...C.DEFAULTS,branches:{pos:branches.pos.map(d=>({...d})),neg:branches.neg.map(d=>({...d}))}};for(const k of keys){if($(k).value.trim()==='')throw Error('空欄の特性値があります');p[k]=Number($(k).value);}p.supply/=2;for(const k of ['topology','opamp','supplyMode','preTone','postTone'])p[k]=$(k).value;if(p.topology==='rat')for(const key of ratKeys)p[key]=$(key).valueAsNumber;return C.validate(p);}
 function setStatus(s,kind=''){ $('status').textContent=s;$('status').className='status '+kind;pedalRefresh();}
-function setBusy(v){busy=v;renderRouting();for(const id of ['file','demo','demoFreq','demoAmp','demoDynamics','kind','reset','run','clearA',...selectors,...keys])$(id).disabled=v;setBranchDisabled(v||$('topology').value==='amp');$('demoDynamics').disabled=v||!$('kind').value.startsWith('clav');$('progress').hidden=!v;enable();pedalRefresh();if(!v){try{renderCircuit(params());}catch{}}renderOverview();}
+function setBusy(v){busy=v;for(const b of document.querySelectorAll('[data-sounds]'))b.disabled=v;renderRouting();for(const id of ['file','demo','demoFreq','demoAmp','demoDynamics','kind','reset','run','clearA',...selectors,...keys,...ratKeys])$(id).disabled=v;setBranchDisabled(v||$('topology').value==='amp');$('demoDynamics').disabled=v||!$('kind').value.startsWith('clav');$('progress').hidden=!v;enable();pedalRefresh();if(!v){try{renderCircuit(params());}catch{}}renderOverview();}
 function enable(){let ok=!!result&&!busy&&!dirty;for(const id of ['saveA','saveB','saveReport','play','stop','loop','match','seek','fromSeek','position','channel','span','f0','fftN','analyse','outFormat','exportLevel'])$(id).disabled=!ok;for(const b of document.querySelectorAll('[data-mode]'))b.disabled=!ok;$('pinA').disabled=!ok;$('clearA').disabled=busy||!reference;pedalRefresh();}
-function markDirty(keep=false){if(keep!==true)pause();dirty=true;enable();setStatus('設定が変更されました。再処理してください。','warn');$('current').textContent='設定変更後の処理待ち。グラフ・数値は前回処理結果です。';try{const p=params();renderFit(p);renderCircuit(p);}catch(e){$('officialCheck').textContent=e.message;}renderOverview();}
+function markDirty(keep=false){refreshSoundLabel();if(keep!==true)pause();dirty=true;enable();setStatus('設定が変更されました。再処理してください。','warn');$('current').textContent='設定変更後の処理待ち。グラフ・数値は前回処理結果です。';try{const p=params();renderFit(p);renderCircuit(p);}catch(e){$('officialCheck').textContent=e.message;}renderOverview();}
 function loadSource(obj,name,kind=null){clearTimeout(potTimer);potTimer=0;stop();input=obj;result=null;buffers=null;analysis=null;analysisState=null;dirty=true;filename=name;demoKind=kind;mode=pedalView?'B':'dry';selectMode(mode);$('info').textContent=`${name} / ${obj.rate.toLocaleString()} Hz / ${obj.ch.length===1?'mono':'stereo'} / ${(obj.ch[0].length/obj.rate).toFixed(3)} s${obj.bits?' / '+obj.bits+' bit':''}`;const length=obj.ch[0].length/obj.rate;$('seek').max=length;$('position').max=Math.max(0,length-1/obj.rate);$('position').value=Math.min(.25,length*.25);$('channel').innerHTML='<option value="0">L / mono</option>'+(obj.ch.length===2?'<option value="1">R</option>':'');$('saveStatus').textContent='';renderClock();enable();renderOverview();}
 async function newDemo(){if(busy)return;try{let f=Number($('demoFreq').value),a=Number($('demoAmp').value);if(!Number.isFinite(f)||f<20||f>5000||!Number.isFinite(a)||a<.001||a>1)throw Error('検証信号の範囲: 20–5000 Hz、振幅0.001–1');let k=$('kind').value,d=Number($('demoDynamics').value)/100;if(k.startsWith('clav')&&(!Number.isFinite(d)||d<0||d>1))throw Error('強弱は0〜100%');const obj=C.demo(k,f,a,48000,d);loadSource(obj,`demo-${k}-${f}Hz`,k);if(k.startsWith('clav')){$('info').textContent+=' / 強弱 '+Math.round(d*100)+'%（合成クラビネット風）';$('position').value=.12;} $('f0').value=f;await run();}catch(e){setStatus(e.message,'warn');}}
 async function run(opts){if(busy||!input)return;const keep=opts?.keepPlayback===true;let p;try{p=projectParams();}catch(e){setStatus(e.message,'warn');return;}if(!keep){stop();result=null;buffers=null;}analysis=null;analysisState=null;setBusy(true);$('progress').value=0;setStatus('オフライン処理中…');await yieldUI();try{const update=v=>{$('progress').value=v;$('status').textContent=`オフライン処理中… ${Math.round(v*100)}%`;pedalRefresh();};const ref=reference?{...reference}:null;const r=await C.processAudio(input.ch,p,v=>update(v*(ref ? .5 : 1)),yieldUI,input.rate);let rawA=r.pedalRaw?.A??r.A,rawB=r.pedalRaw?.B??r.B,levelA=p.pedal?.enabled?p.pedal.level:100,levelB=levelA;if(ref){const a=await C.processAudio(input.ch,ref,v=>update(.5+v*.5),yieldUI,input.rate);r.A=a.B;rawA=a.pedalRaw?.B??a.B;levelA=ref.pedal?.enabled?ref.pedal.level:100;r.hardImax=a.imax;r.ampA=a.ampB;r.referenceBandMetrics=a.bandMetrics??null;r.reference=ref;}buffers=null;result={...r,playRaw:[input.ch,rawA,rawB],playLevel:[100,levelA,levelB],playRawStats:[input.ch,rawA,rawB].map(C.stats),stats:[input.ch,r.A,r.B].map(C.stats),version:C.VERSION};if(potRender && p.pedal && p.pedal.level!==+$("potLevel").value) storeLevel(+$("potLevel").value);
 if(keep&&playing) crossfadePlayback();
 dirty=false;updateAll();setStatus('処理完了。同じ入力からA/Bを生成しました。','good');}catch(e){dirty=true;setStatus('処理失敗: '+e.message,'warn');console.error(e);}finally{setBusy(false);}}
 $('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>100000000)throw Error('ファイルサイズが100 MBを超えています');setBusy(true);setStatus('WAVを読み込み中…');let obj=C.parseWav(await file.arrayBuffer());loadSource(obj,file.name.replace(/\.wav$/i,''));setBusy(false);await run();}catch(err){setBusy(false);setStatus('読込失敗: '+err.message,'warn');}finally{e.target.value='';}});
-$('kind').onchange=()=>{const k=$('kind').value;$('demoDynamics').disabled=!k.startsWith('clav');if(k.startsWith('clav')&&Number($('demoFreq').value)===440)$('demoFreq').value=165;else if(!k.startsWith('clav')&&Number($('demoFreq').value)===165)$('demoFreq').value=440;};$('demo').onclick=newDemo;$('run').onclick=run;$('reset').onclick=()=>{resetPots(false);$('pedalToneC').value=4.7;$('pedalToneR').value=100000;$('pedalLink').checked=false;$('routing').value='single';bandConfigs=null;singleConfig=null;activeBand=0;renderRouting();applyValues(C.DEFAULTS);branches={pos:[C.part()],neg:[C.part()]};$('diode').value='';renderBranches();$('preset').value='passive';reference=null;refLabel();markDirty();};for(const k of keys)$(k).addEventListener('input',markDirty);
-function applyValues(obj){for(const k of [...keys,...selectors])if(k in obj)$(k).value=k==='supply'?2*obj[k]:obj[k];}
+$('kind').onchange=()=>{const k=$('kind').value;$('demoDynamics').disabled=!k.startsWith('clav');if(k.startsWith('clav')&&Number($('demoFreq').value)===440)$('demoFreq').value=165;else if(!k.startsWith('clav')&&Number($('demoFreq').value)===165)$('demoFreq').value=440;};$('demo').onclick=newDemo;$('run').onclick=run;$('reset').onclick=()=>{chosenSound=null;resetPots(false);$('pedalToneC').value=4.7;$('pedalToneR').value=100000;$('pedalLink').checked=false;$('routing').value='single';bandConfigs=null;singleConfig=null;activeBand=0;renderRouting();applyValues(C.DEFAULTS);branches={pos:[C.part()],neg:[C.part()]};$('diode').value='';renderBranches();$('preset').value='passive';reference=null;refLabel();markDirty();};for(const k of [...keys,...ratKeys])$(k).addEventListener('input',markDirty);
+function applyValues(obj){for(const k of [...keys,...selectors,...ratKeys])if(k in obj)$(k).value=k==='supply'?2*obj[k]:obj[k];}
 function circuitChoiceChanged(){
  if(pedalView)applyPots();
  else markDirty();
 }
-$('preset').onchange=()=>{applyValues(C.PRESETS[$('preset').value]);circuitChoiceChanged();};
-$('topology').onchange=circuitChoiceChanged;
+$('preset').onchange=()=>{
+ const family=$('preset').value;
+ const bandOnly=$('routing').value==='multi' && family!=='multi' && !(pedalView && chosenSound?.family==='multi');
+ activateSound(family,0,bandOnly);
+};
+$('topology').onchange=()=>{
+ if($('topology').value==='rat')applyValues(C.PRESETS.rat);
+ circuitChoiceChanged();
+};
 // Values in the editor are total rail-to-rail voltages.
 function voltageLabel(total,dual){return (dual?'±'+total/2:total)+' V';}
 let lastSupplyNotice='',supplyNoticeTimer;
@@ -77,13 +86,19 @@ $('supplyMode').onchange=markDirty;for(const k of ['preTone','postTone'])$(k).on
 function toneName(mode){return ({off:'バイパス',lp:'高域カット',hp:'低域カット'})[mode]||'バイパス';}
 function toneDescribe(p,k){return !p[k+'Tone']||p[k+'Tone']==='off'?'OFF':toneName(p[k+'Tone'])+' '+p[k+'R']+' Ω / '+p[k+'C']+' nF';}
 function renderTone(p){for(const k of ['pre','post']){const mode=p[k+'Tone'];$(k+'Tone').disabled=busy;$(k+'R').disabled=$(k+'C').disabled=busy||mode==='off';const fc=C.toneCutoff(p[k+'R'],p[k+'C']);$(k+'Info').textContent=mode==='off'?'バイパス：信号をそのまま通過':toneName(mode)+' / 遮断周波数（アナログ） '+(fc>=1000?fmt(fc/1000,2)+' kHz':fmt(fc,2)+' Hz')+(input&&fc>=input.rate/2?' / 注意：ナイキスト周波数以上（デジタル近似）':'');}}
-function describe(p){if(p.bands)return `3帯域 ${p.splitLo} / ${p.splitHi} Hz`;return ({passive:'ダイオードのみ',feedback:'帰還クリップ',post:'後段クリップ',amp:'オペアンプのみ'}[p.topology])+' / '+(p.topology==='passive'?'':C.OPAMPS[p.opamp].name+' / ')+(p.topology==='amp'?'ダイオードなし':'+ '+branchLabel(p.branches.pos)+' / − '+branchLabel(p.branches.neg))+(p.topology==='passive'?' / R='+p.r+'Ω':' / G='+fmt(1+p.rf/p.rg,1)+' / '+(p.supplyMode==='dual'?'±'+p.supply+'V':(2*p.supply)+'V単電源'))+' / 前段RC '+toneDescribe(p,'pre')+' / 後段RC '+toneDescribe(p,'post');}
+function describe(p){if(p.bands)return `3帯域 ${p.splitLo} / ${p.splitHi} Hz`;return ({passive:'ダイオードのみ',feedback:'帰還クリップ',post:'後段クリップ',amp:'オペアンプのみ',rat:'RAT型'}[p.topology])+' / '+(p.topology==='passive'?'':C.OPAMPS[p.opamp].name+' / ')+(p.topology==='amp'?'ダイオードなし':'+ '+branchLabel(p.branches.pos)+' / − '+branchLabel(p.branches.neg))+(p.topology==='passive'?' / R='+p.r+'Ω':(p.topology==='rat'?' / Rf '+ohms(p.rf):' / G='+fmt(1+p.rf/p.rg,1))+' / '+(p.supplyMode==='dual'?'±'+p.supply+'V':(2*p.supply)+'V単電源'))+' / 前段RC '+toneDescribe(p,'pre')+' / 後段RC '+toneDescribe(p,'post');}
 function refLabel(){const name=reference?'A 基準回路':'A 固定';document.querySelector('[data-mode="A"]').textContent=name;$('transferA').textContent=name;$('waveA').textContent=name;$('refInfo').textContent=reference?'Aに固定：'+describe(reference)+'（物理近似）'+(reference.bands?' / 帯域別設定を保持':' / 入出力換算 '+reference.vfs+' V/FS、ドライブ '+reference.drive+' dB'):'Aは固定しきい値。部品交換前のBをAに記録できます。';}
 $('pinA').onclick=()=>{if(!result||dirty||busy)return;reference={...result.params};refLabel();markDirty();run();};$('clearA').onclick=()=>{reference=null;refLabel();markDirty();run();};
 function renderCircuit(p){
+ const rat=p.topology==='rat';
+ $('ratFields').hidden=!rat;
+ $('rf').max=rat?100000:10000000;
  const preset=Object.entries(C.PRESETS).find(([,settings])=>Object.entries(settings).every(([key,value])=>p[key]===value));
- $('preset').value=preset?.[0]??'';
- renderRouting();renderFeedback(p);renderTone(p);drawPots();const pass=p.topology==='passive',fb=p.topology==='feedback',post=p.topology==='post';$('ampFields').hidden=pass;$('opamp').disabled=busy||pass;$('diode').disabled=busy||p.topology==='amp';$('r').disabled=busy||(!pass&&!post);setBranchDisabled(busy||p.topology==='amp');renderBranchDiagram(p.branches);const gain=1+p.rf/p.rg,op=C.OPAMPS[p.opamp],pw=C.powerInfo(p);$('powerInfo').textContent=(pw.mode==='single'?`単電源 ${fmt(pw.totalVoltage,1)} V / 仮想GND ${fmt(pw.referenceVoltage,2)} V`:`両電源 ±${fmt(p.supply,2)} V / GND 0 V`)+` / 出力範囲（近似） ${fmt(pw.outputMin,2)} ～ ${fmt(pw.outputMax,2)} V`+(!pw.inSupplyRange?' / 注意：メーカー電源範囲外（動作保証なし・計算は可能）':'');$('gainInfo').textContent=`抵抗比の理想利得（Cf/Cgなし） ${fmt(gain,2)} 倍 / ${fmt(db(gain),1)} dB ・ 信号振幅上限 ±${fmt(p.supply-p.headroom,1)} V ・ 抵抗のみの帯域目安 ≈ ${fmt(p.gbw*1e6/gain/1000,2)} kHz`+(p.supply<op.min||p.supply>op.max?' / 注意：メーカーの電源範囲外':'');$('circuitNote').textContent=pass?'直列抵抗＋逆並列ダイオード。前版と同じ構成。':fb?'Rfと並列に逆並列ダイオード。導通すると帰還量が増え、増幅率が下がる。':post?'非反転増幅器の後に直列抵抗と逆並列ダイオード。増幅後の信号をクリップ。':'非反転増幅器だけ。電源・出力余裕による飽和を比較。';if(!pass)$('circuitNote').textContent+=' 図中の基準点は'+(pw.mode==='single'?'仮想GND '+fmt(pw.referenceVoltage,2)+' V（理想中点）':'GND 0 V')+'。信号は基準点との差分で計算。図はCf/Cgを省略（設定時は帰還計算に反映）。';let svg='';const pair=(x,y)=>`<rect x="${x-12}" y="${y}" width="56" height="35" rx="4"/><text x="${x-7}" y="${y+22}">D+/D−</text>`;const ground=(x,y)=>`<path d="M${x} ${y}v8m-10 0h20m-15 5h10m-7 5h4"/>`;if(pass){svg=`<path d="M15 35H64l5 -7 8 14 8 -14 8 14 8 -14 5 7H345M185 35v18M217 35v18M185 88v25h32V88"/>${pair(185,53)}${ground(201,113)}<text x="15" y="25">Vin</text><text x="75" y="23">R</text><text x="313" y="25">Vout</text><text x="228" y="78">枝構成</text>`;}else{svg=`<path d="M18 52H107M107 28v78l75 -39z M107 83H83V128H62l-5 -6 -8 12 -8 -12 -8 12 -5 -6H21 M182 67H${post?224:345} M83 83V17H115l5 -6 8 12 8 -12 8 12 8 -12 5 6H203V67"/>${ground(21,128)}<text x="15" y="43">Vin</text><text x="114" y="55">+</text><text x="114" y="88">−</text><text x="127" y="12">Rf</text><text x="38" y="119">Rg</text><text x="136" y="70" font-size="9">${op.name.split(' ')[0]}</text><text x="314" y="57">Vout</text>`;if(fb)svg+=`<path d="M83 83V146H203V67" stroke-dasharray="3 3"/><rect x="104" y="133" width="78" height="24" rx="4" fill="#11191f"/><text x="113" y="149">D+ / D−</text>`;if(post)svg+=`<path d="M224 67l5 -6 8 12 8 -12 8 12 8 -12 5 6H345M285 67V80M317 67V80M285 115v15h32v-15"/>${pair(285,80)}${ground(301,130)}<text x="238" y="55">R</text>`;}$('circuit').innerHTML=`<g fill="none" stroke="#aabac9" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${svg.replace(/<text /g,'<text fill="#aabac9" stroke="none" font-size="11" ')}</g>`;}
+ $('preset').value=pedalView&&$('routing').value==='multi'&&chosenSound?.family==='multi'?'multi':rat?'rat':preset?.[0]??'';
+ renderRouting();renderFeedback(p);renderTone(p);drawPots();const pass=p.topology==='passive',fb=p.topology==='feedback',post=p.topology==='post'||rat;$('ampFields').hidden=pass;$('opamp').disabled=busy||pass;$('diode').disabled=busy||p.topology==='amp';$('r').disabled=busy||(!pass&&!post);setBranchDisabled(busy||p.topology==='amp');renderBranchDiagram(p.branches);const gain=1+p.rf/p.rg,op=C.OPAMPS[p.opamp],pw=C.powerInfo(p);$('powerInfo').textContent=(pw.mode==='single'?`単電源 ${fmt(pw.totalVoltage,1)} V / 仮想GND ${fmt(pw.referenceVoltage,2)} V`:`両電源 ±${fmt(p.supply,2)} V / GND 0 V`)+` / 出力範囲（近似） ${fmt(pw.outputMin,2)} ～ ${fmt(pw.outputMax,2)} V`+(!pw.inSupplyRange?' / 注意：メーカー電源範囲外（動作保証なし・計算は可能）':'');$('gainInfo').textContent=`抵抗比の理想利得（Cf/Cgなし） ${fmt(gain,2)} 倍 / ${fmt(db(gain),1)} dB ・ 信号振幅上限 ±${fmt(p.supply-p.headroom,1)} V ・ 抵抗のみの帯域目安 ≈ ${fmt(p.gbw*1e6/gain/1000,2)} kHz`+(p.supply<op.min||p.supply>op.max?' / 注意：メーカーの電源範囲外':'');$('circuitNote').textContent=pass?'直列抵抗＋逆並列ダイオード。前版と同じ構成。':fb?'Rfと並列に逆並列ダイオード。導通すると帰還量が増え、増幅率が下がる。':post?'非反転増幅器の後に直列抵抗と逆並列ダイオード。増幅後の信号をクリップ。':'非反転増幅器だけ。電源・出力余裕による飽和を比較。';if(!pass)$('circuitNote').textContent+=' 図中の基準点は'+(pw.mode==='single'?'仮想GND '+fmt(pw.referenceVoltage,2)+' V（理想中点）':'GND 0 V')+'。信号は基準点との差分で計算。図はCf/Cgを省略（設定時は帰還計算に反映）。';if(rat){
+ $('gainInfo').textContent='増幅量は周波数ごとに変化します。接地側の2枝は並列、容量0の枝は開放です。';
+ $('circuitNote').textContent='RAT型：増幅 → 対地クリップ → FILTER。下図は増幅・クリップ段の略図です。帰還の2枝とFILTERは回路全体図から個別に編集できます。';
+ }let svg='';const pair=(x,y)=>`<rect x="${x-12}" y="${y}" width="56" height="35" rx="4"/><text x="${x-7}" y="${y+22}">D+/D−</text>`;const ground=(x,y)=>`<path d="M${x} ${y}v8m-10 0h20m-15 5h10m-7 5h4"/>`;if(pass){svg=`<path d="M15 35H64l5 -7 8 14 8 -14 8 14 8 -14 5 7H345M185 35v18M217 35v18M185 88v25h32V88"/>${pair(185,53)}${ground(201,113)}<text x="15" y="25">Vin</text><text x="75" y="23">R</text><text x="313" y="25">Vout</text><text x="228" y="78">枝構成</text>`;}else{svg=`<path d="M18 52H107M107 28v78l75 -39z M107 83H83V128H62l-5 -6 -8 12 -8 -12 -8 12 -5 -6H21 M182 67H${post?224:345} M83 83V17H115l5 -6 8 12 8 -12 8 12 8 -12 5 6H203V67"/>${ground(21,128)}<text x="15" y="43">Vin</text><text x="114" y="55">+</text><text x="114" y="88">−</text><text x="127" y="12">Rf</text><text x="38" y="119">Rg</text><text x="136" y="70" font-size="9">${op.name.split(' ')[0]}</text><text x="314" y="57">Vout</text>`;if(fb)svg+=`<path d="M83 83V146H203V67" stroke-dasharray="3 3"/><rect x="104" y="133" width="78" height="24" rx="4" fill="#11191f"/><text x="113" y="149">D+ / D−</text>`;if(post)svg+=`<path d="M224 67l5 -6 8 12 8 -12 8 12 8 -12 5 6H345M285 67V80M317 67V80M285 115v15h32v-15"/>${pair(285,80)}${ground(301,130)}<text x="238" y="55">R</text>`;}$('circuit').innerHTML=`<g fill="none" stroke="#aabac9" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${svg.replace(/<text /g,'<text fill="#aabac9" stroke="none" font-size="11" ')}</g>`;}
 
 const branchLabel=b=>b.length?b.map(d=>C.DIODES[d.type].name.split(' ')[0]).join(' + '):'開放';
 function setBranchDisabled(v){$('branchFields').querySelectorAll('button:not([data-help]),select,input').forEach(el=>{el.disabled=v||(el.dataset.add!==undefined&&branches[el.dataset.add].length>=4);});}
@@ -218,13 +233,13 @@ function projectParams(){const p=params(),pedal=pedalSettings();if($('routing').
 function renderRouting(){syncPlaySupply();const multi=$('routing').value==='multi';$('multiFields').hidden=!multi;
  $('bandSelect').closest('label').hidden=!multi;
  for(const id of ['routing','bandSelect','splitLo','splitHi','bandMix','bandDelay','bandBypass','bandMute','bandInvert','bandLimit'])$(id).disabled=busy;$('bandEditorTitle').textContent=multi?bandNames[activeBand]+'の回路を編集中':'単一回路';$('bandSelect').value=String(activeBand);$('analysisScope').textContent=multi?'波形・FFT・倍音は3帯域合成音。静的入出力曲線は非表示。I–V曲線とメーカー値は編集対象の'+bandNames[activeBand]+'単独（DC条件、RC・分割・合成除外）。':'波形・FFT・倍音は回路全体。静的特性は前後段RCを除くDC条件。';}
-$('routing').onchange=()=>{try{if($('routing').value==='multi'){singleConfig=captureEditor();if(!bandConfigs)bandConfigs=makeBands(singleConfig);loadEditor(bandConfigs[activeBand]);}else{bandConfigs[activeBand]=captureEditor();loadEditor(singleConfig);}renderRouting();markDirty();}catch(e){$('routing').value=$('routing').value==='multi'?'single':'multi';renderRouting();setStatus(e.message,'warn');}};
+$('routing').onchange=()=>{chosenSound=null;try{if($('routing').value==='multi'){singleConfig=captureEditor();if(!bandConfigs)bandConfigs=makeBands(singleConfig);loadEditor(bandConfigs[activeBand]);}else{bandConfigs[activeBand]=captureEditor();loadEditor(singleConfig);}renderRouting();markDirty();}catch(e){$('routing').value=$('routing').value==='multi'?'single':'multi';renderRouting();setStatus(e.message,'warn');}};
 $('bandSelect').onchange=()=>{const next=Number($('bandSelect').value);try{bandConfigs[activeBand]=captureEditor();activeBand=next;loadEditor(bandConfigs[activeBand]);
  if(pedalView){renderCircuit(params());renderFit(params());pedalRefresh();}
  else{renderRouting();markDirty();}
  }catch(e){$('bandSelect').value=String(activeBand);setStatus(e.message,'warn');}};
 for(const id of ['splitLo','splitHi','bandMix','bandDelay','bandBypass','bandMute','bandInvert','bandLimit'])$(id).addEventListener('input',markDirty);
-function renderFeedback(p){const off=busy||p.topology==='passive';$('cfPF').disabled=$('cgNF').disabled=off;const f=p.cfPF?1/(2*Math.PI*p.rf*p.cfPF*1e-12):0,g=p.cgNF?1/(2*Math.PI*p.rg*p.cgNF*1e-9):0;$('feedbackInfo').textContent=(p.topology==='passive'?'受動回路では無効（設定保持）':'Cf 高域側: '+(f?fmt(f,1)+' Hz':'なし')+' / Cg 低域側: '+(g?fmt(g,1)+' Hz':'なし'))+'。理想小信号の折点目安。';}
+function renderFeedback(p){const off=busy||p.topology==='passive';$('cfPF').disabled=$('cgNF').disabled=off;const f=p.cfPF?1/(2*Math.PI*p.rf*p.cfPF*1e-12):0,g=p.cgNF?1/(2*Math.PI*p.rg*p.cgNF*1e-9):0;$('feedbackInfo').textContent=(p.topology==='passive'?'受動回路では無効（設定保持）':'Cf 高域側: '+(f?fmt(f,1)+' Hz':'なし')+' / Cg 低域側: '+(g?fmt(g,1)+' Hz':'なし'))+'。理想小信号の折点目安。';if(p.topology==='rat')$('feedbackInfo').textContent='第1枝 '+(g?fmt(g,0)+' Hz':'開放')+' / 第2枝 '+(p.ratC2?fmt(C.toneCutoff(p.ratR2,p.ratC2),0)+' Hz':'開放')+' · 各枝の折点目安';}
 
 // The same circuit is edited in BUILD and played through the three controls in PLAY.
 let pedalView=true;
@@ -249,7 +264,7 @@ const blockFields={
  pre:['preTone','preR','preC','preInfo'],post:['postTone','postR','postC','postInfo'],
  layout:['preset','topology'],amp:['opamp','gbw','slew','a0db'],
  power:['supplyMode','supply','headroom','powerInfo'],
- feedback:['rf','rg','cfPF','cgNF','feedbackInfo'],resistor:['r'],
+ feedback:['rf','rg','cfPF','cgNF','feedbackInfo'],ratFeedback:['rf','cfPF','rg','cgNF','ratR2','ratC2','feedbackInfo'],ratFilter:['ratFilterR','ratFilterC'],resistor:['r'],
  pos:['branchFields'],neg:['branchFields'],
  mix:['bandMix','bandDelay','bandMute','bandBypass','bandInvert','bandLimit'],
  output:['pedalLink','pedalToneC','pedalToneR','benchPedalInfo']
@@ -298,7 +313,7 @@ function finishBlock(){
  $('buildOverview').querySelector(selector)?.focus({preventScroll:true});
 }
 function bandCard(p,band,range,multi,pedal){
- const actual=C.pedalEffective({...p,pedal});
+ const actual=multi?C.pedalEffective({...p,bands:[p],pedal}).bands[0]:C.pedalEffective({...p,pedal});
  const card=document.createElement('article');card.className='overview-card'+(multi&&band===activeBand?' is-active':'');
  const head=document.createElement('div');head.className='overview-card-head';
  const name=document.createElement('strong');name.textContent=multi?bandNames[band]+' · '+range:'歪み回路';
@@ -309,14 +324,15 @@ function bandCard(p,band,range,multi,pedal){
  };
  head.append(name,edit);card.append(head);
  const block=(key,title,value)=>blockButton(key,title,value,band);
- const type={passive:'受動クリップ',feedback:'帰還クリップ',post:'後段クリップ',amp:'増幅のみ'}[p.topology];
+ const type={passive:'受動クリップ',feedback:'帰還クリップ',post:'後段クリップ',amp:'増幅のみ',rat:'RAT型'}[p.topology];
  card.append(block('layout','回路方式',type),block('input','入力換算',p.vfs+' V/FS · '+actual.drive+' dB · '+p.os+'×'),block('pre','前段RC',overviewRC(p,'pre')));
  const stage=document.createElement('div');stage.className='map-stage';
  if(p.topology!=='passive'){
   stage.append(block('amp','増幅器',C.OPAMPS[p.opamp].name),block('power','電源',p.supplyMode==='dual'?'±'+p.supply+' V':p.supply*2+' V 単電源'));
   const feedback=document.createElement('div');feedback.className='map-network';
   const label=document.createElement('span');label.textContent='増幅器の帰還回路';feedback.append(label);
-  feedback.append(block('feedback','抵抗・コンデンサ','Rf '+ohms(p.rf)+(actual.rf!==p.rf?' → '+ohms(actual.rf):'')+' / Rg '+ohms(p.rg)+' · Cf '+p.cfPF+' pF / Cg '+p.cgNF+' nF'));
+  if(p.topology==='rat')feedback.append(block('ratFeedback','2本の帰還枝','Rf '+ohms(actual.rf)+' · 第1枝 '+ohms(p.rg)+' / '+p.cgNF+' nF · 第2枝 '+ohms(p.ratR2)+' / '+p.ratC2+' nF'));
+  else feedback.append(block('feedback','抵抗・コンデンサ','Rf '+ohms(p.rf)+(actual.rf!==p.rf?' → '+ohms(actual.rf):'')+' / Rg '+ohms(p.rg)+' · Cf '+p.cfPF+' pF / Cg '+p.cgNF+' nF'));
   if(p.topology==='feedback')diodeBlocks(feedback);
   stage.append(feedback);card.append(stage);
  }
@@ -324,11 +340,12 @@ function bandCard(p,band,range,multi,pedal){
   const pair=document.createElement('div');pair.className='map-pair';
   pair.append(block('pos','正方向 D＋',branchLabel(p.branches.pos)),block('neg','負方向 D−',branchLabel(p.branches.neg)));parent.append(pair);
  }
- if(p.topology==='passive'||p.topology==='post'){
+ if(['passive','post','rat'].includes(p.topology)){
   const clip=document.createElement('div');clip.className='map-network';
-  const title=document.createElement('span');title.textContent=p.topology==='post'?'増幅後のクリップ回路':'受動クリップ回路';
+  const title=document.createElement('span');title.textContent=p.topology!=='passive'?'増幅後のクリップ回路':'受動クリップ回路';
   clip.append(title,block('resistor','直列抵抗 R',ohms(p.r)));diodeBlocks(clip);card.append(clip);
  }
+ if(p.topology==='rat')card.append(block('ratFilter','RAT FILTER',ohms(actual.ratFilterR)+' + 1.5 kΩ / '+p.ratFilterC+' nF'));
  card.append(block('post','後段RC',overviewRC(p,'post')));
  if(multi)card.append(block('mix','合成前の調整',[
   p.mute?'ミュート':p.bypass?'回路バイパス':'処理ON',p.mixDb+' dB',p.invert?'逆相':'正相',p.delayMs+' ms',p.limit?'帯域再制限':'倍音保持'
@@ -350,6 +367,7 @@ function renderOverview(){
   out.replaceChildren(...bands.map((p,i)=>bandCard(p,i,ranges[i],multi,pedal)));
   const toneR=C.pedalToneR(pedal.tone,pedal.toneR);
   $('overviewOutput').textContent=pedal.enabled?'TONE '+(pedal.tone/10).toFixed(1)+(toneR?' · '+fmt(C.toneCutoff(toneR,pedal.toneC),0)+' Hz':' · バイパス')+' / LEVEL '+(pedal.level/10).toFixed(1):'ペダルつまみ未適用';
+  if(!multi && current.topology==='rat' && pedal.enabled)$('overviewOutput').textContent='RAT FILTER · '+fmt(C.toneCutoff(1500+C.pedalEffective({...current,pedal}).ratFilterR,current.ratFilterC),0)+' Hz / LEVEL '+(pedal.level/10).toFixed(1);
  }catch(e){$('overviewError').textContent=e.message;}
  $('blockError').textContent=$('overviewError').textContent;
  for(const button of $('buildOverview').querySelectorAll('[data-block]'))button.disabled=busy;
@@ -413,7 +431,7 @@ function resetPots(redraw=true){for(const [k,v] of [['Drive',50],['Tone',100],['
 function ohms(v){return v>=1e6?fmt(v/1e6,2)+' MΩ':v>=1e3?fmt(v/1e3,2)+' kΩ':fmt(v,0)+' Ω';}
 function drawPots(){const p=pedalSettings();for(const k of pots){const v=+$('pot'+k).value;$('dial'+k).style.setProperty('--angle',(-135+2.7*v)+'deg');$('dial'+k).style.setProperty('--sweep',(2.7*v)+'deg');$('read'+k).textContent=(v/10).toFixed(1);}
  const r=C.pedalToneR(p.tone,p.toneR);$('mapTone').textContent=r?'fc '+(C.toneCutoff(r,p.toneC)/1000).toFixed(2)+' kHz':'RC バイパス';$('mapLevel').textContent=p.level?p.level+'% / '+dbstr(db(p.level/100))+' dB':'無音';
- try{const b=params(),actual=C.pedalEffective({...b,pedal:{...p,enabled:true}}),multi=$('routing').value==='multi';$('mapDrive').textContent=multi?'各帯域の増幅設定':b.topology==='passive'?dbstr(actual.drive)+' dB':'Rf '+ohms(actual.rf);$('pedalCircuit').textContent=(multi?bandNames[activeBand]+' · ':'')+(b.topology==='passive'?'対地クリップ':C.OPAMPS[b.opamp].name+' / '+(b.topology==='feedback'?'帰還クリップ':b.topology==='post'?'後段クリップ':'非反転増幅'))+' · '+(b.topology==='passive'?'受動回路':voltageLabel(2*b.supply,b.supplyMode==='dual'))+' · '+(b.topology==='amp'?'クリップなし':branchLabel(b.branches.pos)+' / '+branchLabel(b.branches.neg));$('benchPedalInfo').textContent=(p.enabled?'適用中：':'未適用：')+'DRIVE '+(p.drive/10).toFixed(1)+' · TONE '+(p.tone/10).toFixed(1)+' · LEVEL '+(p.level/10).toFixed(1)+'。組立欄は基準部品値、試聴・保存は操作後の値。';}catch(e){$('mapDrive').textContent='回路設定を確認';$('pedalCircuit').textContent='設定値を確認してください';}renderOverview();
+ try{const b=params(),actual=C.pedalEffective({...b,pedal:{...p,enabled:true}}),multi=$('routing').value==='multi';if(!multi&&b.topology==='rat')$('mapTone').textContent='FILTER '+fmt(C.toneCutoff(1500+actual.ratFilterR,b.ratFilterC)/1000,2)+' kHz';$('mapDrive').textContent=multi?'各帯域の増幅設定':b.topology==='passive'?dbstr(actual.drive)+' dB':'Rf '+ohms(actual.rf);$('pedalCircuit').textContent=(multi?bandNames[activeBand]+' · ':'')+(b.topology==='passive'?'対地クリップ':C.OPAMPS[b.opamp].name+' / '+(b.topology==='feedback'?'帰還クリップ':b.topology==='post'?'後段クリップ':b.topology==='rat'?'RAT型':'非反転増幅'))+' · '+(b.topology==='passive'?'受動回路':voltageLabel(2*b.supply,b.supplyMode==='dual'))+' · '+(b.topology==='amp'?'クリップなし':branchLabel(b.branches.pos)+' / '+branchLabel(b.branches.neg));$('benchPedalInfo').textContent=(p.enabled?'適用中：':'未適用：')+'DRIVE '+(p.drive/10).toFixed(1)+' · TONE '+(p.tone/10).toFixed(1)+' · LEVEL '+(p.level/10).toFixed(1)+'。組立欄は基準部品値、試聴・保存は操作後の値。';}catch(e){$('mapDrive').textContent='回路設定を確認';$('pedalCircuit').textContent='設定値を確認してください';}refreshSoundLabel();renderOverview();
 }
 function pedalRefresh(){if(!$('pedalView'))return;const ok=!!result&&!dirty&&!busy;$('pedalSource').textContent=$('info').textContent;$('pedalStatus').textContent=$('status').textContent+(busy&&playing?'（前の音で再生中）':'');$('pedalStatus').className=$('status').className+' pedal-status';$('pedalProgress').hidden=!busy;$('pedalProgress').value=$('progress').value;$('pedalPlay').disabled=!playing&&!ok;$('pedalStop').disabled=!playing&&!input;$('pedalLong').disabled=$('pedalFile').disabled=$('pedalApply').disabled=$('pedalReset').disabled=$('pedalLink').disabled=busy;$('viewBench').disabled=$('viewPedal').disabled=busy;$('pedalQuality').disabled=$('pedalSample').disabled=$('pedalToneC').disabled=$('pedalToneR').disabled=busy;$('pedalQuality').value=$('os').value;$('pedalSample').value=demoKind?.startsWith('clav')?demoKind:'other';$('pedalSeek').disabled=!playing&&!ok;$('pedalLoop').disabled=!input;$('pedalStomp').disabled=!result||(!playing&&!ok);for(const k of pots){const locked=busy&&!potRender;$('pot'+k).disabled=locked;$('dial'+k).style.opacity=locked?'.55':'1';}const on=mode!=='dry';$('pedalLed').classList.toggle('on',on);$('pedalStomp').setAttribute('aria-pressed',String(on));$('pedalOnText').textContent=on?'EFFECT ON':'BYPASS';$('pedalLoop').checked=$('loop').checked;$('pedalSafe').textContent=result?'試聴保護：共通減衰 '+dbstr(db(listenFactors().safe))+' dB（PLAYではRMS合わせなし）':'';dockRefresh();}
 function switchView(to,auto=true){if(busy)return;if(auto&&pedalView&&to==='bench')buildPage='overview';pedalView=to==='pedal';
@@ -421,7 +439,7 @@ function switchView(to,auto=true){if(busy)return;if(auto&&pedalView&&to==='bench
  BuildHelp.shared(!pedalView);
  $('topology').closest('label').hidden=pedalView;
  $('playSupply').closest('label').hidden=!pedalView;
- syncPlaySupply();
+ syncPlaySupply();try{renderCircuit(params());}catch{}
  $('pedalView').hidden=!pedalView;showBuildPage(buildPage,false);$('viewPedal').setAttribute('aria-pressed',String(pedalView));$('viewBench').setAttribute('aria-pressed',String(!pedalView));if(pedalView){$('match').checked=false;if(!$('pedalLink').checked){$('pedalLink').checked=true;markDirty(true);}if(mode==='A')selectMode('B');applyGains();drawPots();if(auto&&dirty&&input)run({keepPlayback:true});}else{drawPots();}window.scrollTo(0,0);pedalRefresh();}
 async function applyPots(){
  clearTimeout(potTimer);potTimer=0;
@@ -468,7 +486,140 @@ function commitLevel(){
 }
 for(const k of pots){const range=$('pot'+k),dial=$('dial'+k);range.addEventListener('input',()=>{drawPots();if(k==='Level')previewLevel();else schedulePotUpdate();});range.addEventListener('change',()=>{if(k==='Level')commitLevel();else if(potTimer||!result?.params.pedal||result.params.pedal[k.toLowerCase()]!==+range.value||potRender)applyPots();});let start=null;dial.addEventListener('pointerdown',e=>{if(range.disabled||e.button!==0)return;e.preventDefault();start={id:e.pointerId,x:e.clientX,y:e.clientY,v:+range.value};dial.setPointerCapture(e.pointerId);});dial.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;const v=Math.max(0,Math.min(100,Math.round(start.v+(start.y-e.clientY+e.clientX-start.x)*.75)));if(v!==+range.value){range.value=v;range.dispatchEvent(new Event('input',{bubbles:true}));}});const end=e=>{if(!start||e.pointerId!==start.id)return;const changed=start.v!==+range.value;start=null;if(changed)range.dispatchEvent(new Event('change',{bubbles:true}));};dial.addEventListener('pointerup',end);dial.addEventListener('pointercancel',end);dial.addEventListener('lostpointercapture',end);}
 $('viewPedal').onclick=()=>switchView('pedal');$('viewBench').onclick=()=>{if(pedalView){switchView('bench');}else showBuildPage('overview');};$('pedalLink').onchange=()=>{drawPots();markDirty();};for(const id of ['pedalToneC','pedalToneR'])$(id).oninput=()=>{drawPots();markDirty();};$('pedalApply').onclick=applyPots;$('pedalReset').onclick=()=>{resetPots();applyPots();};$('pedalPlay').onclick=()=>{if(playing)pause();else play();pedalRefresh();};$('pedalStop').onclick=()=>{stop();pedalRefresh();};$('pedalStomp').onclick=()=>{selectMode(mode==='dry'?'B':'dry');pedalRefresh();};$('pedalSeek').oninput=()=>{$('seek').value=$('pedalSeek').value;$('seek').dispatchEvent(new Event('input'));};$('pedalLoop').onchange=()=>{$('loop').checked=$('pedalLoop').checked;$('loop').dispatchEvent(new Event('change'));};$('pedalFile').onclick=()=>$('file').click();$('pedalLong').onclick=()=>{$('pedalSample').value='clav-long';loadPedalSample('clav-long');};function loadPedalSample(kind){$('kind').value=kind;$('demoFreq').value=165;$('demoDynamics').disabled=false;newDemo().then(()=>{selectMode('B');pedalRefresh();});}$('pedalSample').onchange=()=>{if($('pedalSample').value!=='other')loadPedalSample($('pedalSample').value);};$('pedalQuality').onchange=()=>{const v=$('pedalQuality').value;$('os').value=v;try{if($('routing').value==='multi'){bandConfigs=bandConfigs.map(b=>({...b,os:Number(v)}));}}catch{}applyPots();};
-function bootPedal(){const bench=(location.hash==='#bench'||location.hash==='#bench-all')||new URLSearchParams(location.search).get('view')==='bench';if(bench){buildPage=new URLSearchParams(location.search).get('layout')==='all'||location.hash==='#bench-all'?'all':'overview';$('pedalLink').checked=false;switchView('bench',false);drawPots();newDemo();return;}$('pedalLink').checked=true;applyValues(C.PRESETS.od);$('os').value='1';$('preset').value='od';$('kind').value='clav-long';$('demoFreq').value=165;$('demoDynamics').disabled=false;$('loop').checked=true;$('match').checked=false;switchView('pedal',false);drawPots();newDemo().then(()=>{selectMode('B');pedalRefresh();});}
+function soundFingerprint() {
+ const multi=$('routing').value==='multi',current=captureEditor();
+ const band=b=>[...keys.map(k=>b[k]),b.topology,b.opamp,b.supplyMode,b.preTone,b.postTone,
+  ...(b.topology==='rat'?ratKeys.map(k=>b[k]):[]),b.branches,
+  ...(multi?[b.mixDb??0,b.delayMs??0,!!b.bypass,!!b.mute,!!b.invert,!!b.limit]:[])];
+ const pedal=pedalSettings();
+ return JSON.stringify([multi?bandConfigs.map((b,i)=>band(i===activeBand?current:b)):band(current),
+  multi?[$('splitLo').valueAsNumber,$('splitHi').valueAsNumber]:null,pedal.drive,pedal.tone,pedal.level,pedal.toneC,pedal.toneR]);
+}
+function rememberSound(family,index){
+ chosenSound={family,index,signature:soundFingerprint()};
+ refreshSoundLabel();
+}
+function refreshSoundLabel(){
+ let label='音色パターン',exact=false;
+ if(chosenSound){
+  try{exact=chosenSound.signature===soundFingerprint();}catch{}
+  label=FactorySounds.families[chosenSound.family][1][chosenSound.index][0]+(exact?'':' ＊');
+  if(exact && (pedalView||chosenSound.family!=='multi'))$('preset').value=chosenSound.family;
+ }
+ for(const button of document.querySelectorAll('[data-sounds]')){
+  button.textContent=chosenSound?'音色 · '+label:label;
+  button.setAttribute('aria-label','音色パターンを選択 · '+label);
+ }
+ return exact;
+}
+function activateSound(family,index,bandOnly=false){
+ if(busy||!FactorySounds.families[family])return;
+ const multi=$('routing').value==='multi';
+ let current;
+ try{current=captureEditor();}catch{current=multi?bandConfigs[activeBand]:singleConfig??C.DEFAULTS;}
+ const keepPower=(next,prev)=>({...next,supply:prev.supply,supplyMode:prev.supplyMode,headroom:prev.headroom,os:next.topology==='rat'?4:prev.os});
+ const patch=FactorySounds.create(family,index);
+ if(bandOnly){
+  const next=keepPower(patch,current);
+  for(const key of ['mixDb','delayMs','bypass','mute','invert','limit'])next[key]=current[key];
+  bandConfigs[activeBand]=next;loadEditor(next);
+ }else if(family==='multi'){
+  if(!multi)singleConfig=current;
+  bandConfigs=patch.bands.map((b,i)=>keepPower(b,multi?bandConfigs[i]:current));
+  activeBand=0;$('routing').value='multi';
+  $('splitLo').value=patch.splitLo;$('splitHi').value=patch.splitHi;loadEditor(bandConfigs[0]);
+ }else{
+  if(multi)bandConfigs[activeBand]=current;
+  const next=keepPower(patch,multi?singleConfig??current:current);
+  if(family==='passive'){next.rf=current.rf;next.rg=current.rg;}
+  singleConfig=next;activeBand=0;$('routing').value='single';loadEditor(next);
+ }
+ if(!bandOnly){
+  resetPots(false);$('potTone').value=family==='rat'?50:100;
+  $('pedalToneC').value=4.7;$('pedalToneR').value=100000;
+ }
+ renderRouting();renderCircuit(params());
+ if(!bandOnly)rememberSound(family,index);
+ drawPots();circuitChoiceChanged();
+}
+function setupDiagram(){
+ const dialog=$('diagramDialog'),paper=$('diagramPaper'),tabs=$('sheetTabs'),zoom=$('diagramZoom');
+ const scopes={LOW:'低域',MID:'中域',HIGH:'高域',MAIN:'歪み回路',OUT:'出力'};
+ const roles={'Input RC':'前段RC','Output RC':'後段RC','Op-amp':'オペアンプ','DRIVE / feedback':'DRIVE・帰還抵抗','Feedback capacitor':'帰還コンデンサ','Gain reference':'増幅率を決める枝','Clip series':'クリップ直列抵抗','Feedback pos':'帰還・正方向','Feedback neg':'帰還・負方向','Shunt pos':'対地・正方向','Shunt neg':'対地・負方向','Common TONE':'共通TONE'};
+ const ns='http://www.w3.org/2000/svg';
+ let doc;
+ function display(index){
+  for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(i===index));
+  const page=doc.pages[index],svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 '+doc.width+' '+doc.height);svg.setAttribute('role','img');svg.setAttribute('aria-label',page.title);
+  for(const s of page.shapes){
+   const node=document.createElementNS(ns,{T:'text',O:'circle',L:'line'}[s.k]);
+   const attrs=s.k==='T'?{x:s.x,y:s.y,'font-size':s.z,'font-family':'Arial, sans-serif',fill:'#172b32'}:
+    s.k==='L'?{x1:s.x,y1:s.y,x2:s.a,y2:s.b,stroke:s.layer==='SYMBOL'?'#205c51':'#33464c','stroke-width':1.8}:
+    {cx:s.x,cy:s.y,r:s.r,fill:'#172b32'};
+   for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+   if(s.k==='T')node.textContent=s.s;
+   svg.append(node);
+  }
+  paper.replaceChildren(svg);paper.scrollLeft=0;
+ }
+ $('openDiagram').onclick=()=>{
+  doc=null;paper.replaceChildren();tabs.replaceChildren();$('partsRows').replaceChildren();$('partsDetails').open=false;
+  paper.classList.remove('zoom');zoom.setAttribute('aria-pressed','false');zoom.textContent='拡大';
+  try{
+   const current=projectParams();doc=CircuitDrawing.create(C,current);
+   const active=self=>self.mute?'ミュート':self.bypass?'原音':({rat:'RAT型',feedback:'帰還クリップ',post:'後段クリップ',amp:'増幅',passive:'受動クリップ'}[self.topology]);
+   $('diagramCaption').textContent=current.bands?current.bands.map((b,i)=>bandNames[i]+'：'+active(b)).join(' ／ '):active(current)+' · '+(chosenSound?FactorySounds.families[chosenSound.family][1][chosenSound.index][0]:'個別設定');
+   doc.pages.forEach((page,i)=>{
+    const b=document.createElement('button');b.textContent=page.title==='Signal routing'?'信号の流れ':scopes[page.title.split('  /  ')[0]]+'図';
+    b.onclick=()=>display(i);tabs.append(b);
+   });
+   for(const p of doc.parts){
+    const tr=document.createElement('tr');
+    for(const s of [p.ref,p.value,scopes[p.scope],(roles[p.role]||p.role)+(p.details?' · '+p.details:'')]){
+     const td=document.createElement('td');td.textContent=s;tr.append(td);
+    }$('partsRows').append(tr);
+   }
+   display(0);
+  }catch(e){$('diagramCaption').textContent='回路設定を確認してください。'+e.message;}
+  for(const id of ['diagramZoom','exportPdf','exportDxf'])$(id).disabled=!doc;
+  dialog.showModal();
+ };
+ zoom.onclick=()=>{const on=paper.classList.toggle('zoom');zoom.setAttribute('aria-pressed',String(on));zoom.textContent=on?'全体表示':'拡大';};
+ for(const [id,ext,mime] of [['exportPdf','pdf','application/pdf'],['exportDxf','dxf','application/dxf']]){
+  $(id).onclick=()=>{if(doc)download(new Blob([DrawingExport[ext](doc)],{type:mime}),'Diode-Circuit-Lab_'+(chosenSound?chosenSound.family+'-'+(chosenSound.index+1):'custom')+'_v'+C.VERSION+'.'+ext);};
+ }
+ closeOnOutside(dialog);
+}
+function setupSoundDialog(){
+ const dialog=$('soundsDialog'),select=$('soundFamily');
+ for(const [id,[name]] of Object.entries(FactorySounds.families))select.add(new Option(name,id));
+ function showChoices(){
+  const family=select.value,exact=refreshSoundLabel();
+  $('soundList').replaceChildren(...FactorySounds.families[family][1].map(([name,description],i)=>{
+   const b=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('small');
+   title.textContent=name;detail.textContent=description;b.append(title,detail);
+   b.setAttribute('aria-pressed',String(exact&&chosenSound?.family===family&&chosenSound?.index===i));
+   b.onclick=()=>{dialog.close();activateSound(family,i);};return b;
+  }));
+ }
+ select.onchange=showChoices;
+ for(const b of document.querySelectorAll('[data-sounds]'))b.onclick=()=>{
+  select.value=chosenSound?.family||($('routing').value==='multi'?'multi':$('preset').value)||'od';
+  showChoices();dialog.showModal();
+ };
+ closeOnOutside(dialog);
+}
+function closeOnOutside(dialog){
+ const outside=e=>{
+  const r=dialog.getBoundingClientRect();
+  return e.target===dialog&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom);
+ };
+ let started=false;
+ dialog.addEventListener('pointerdown',e=>{started=outside(e);});
+ dialog.addEventListener('click',e=>{if(started&&outside(e))dialog.close();started=false;});
+}
+function bootPedal(){const bench=(location.hash==='#bench'||location.hash==='#bench-all')||new URLSearchParams(location.search).get('view')==='bench';if(bench){buildPage=new URLSearchParams(location.search).get('layout')==='all'||location.hash==='#bench-all'?'all':'overview';$('pedalLink').checked=false;switchView('bench',false);drawPots();newDemo();return;}$('pedalLink').checked=true;applyValues(C.PRESETS.od);$('os').value='1';$('preset').value='od';$('kind').value='clav-long';$('demoFreq').value=165;$('demoDynamics').disabled=false;$('loop').checked=true;$('match').checked=false;switchView('pedal',false);rememberSound('od',0);drawPots();newDemo().then(()=>{selectMode('B');pedalRefresh();});}
 
-window.addEventListener('pagehide',()=>{stop();if(ctx)ctx.close();});BuildHelp.setup();setupBuildNavigation();renderBranches();renderRouting();bootPedal();
+window.addEventListener('pagehide',()=>{stop();if(ctx)ctx.close();});BuildHelp.setup();setupSoundDialog();setupDiagram();setupBuildNavigation();renderBranches();renderRouting();bootPedal();
 })();
