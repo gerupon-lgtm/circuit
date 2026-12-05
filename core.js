@@ -1,6 +1,6 @@
-/* Diode Circuit Lab v0.18.2 | independent offline DSP */
+/* Diode Circuit Lab v0.18.3 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.18.2', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.18.3', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validate(p){validateTone(p);validateFeedback(p);
@@ -210,19 +210,25 @@ function x100Speaker(rate){
   return lowPass(highPass(input-.45*bass+.65*lowMid-.55*highMid));
  };
 }
-// Fixed, close-miked closed-back voicing. Use independent filter state per
-// channel and keep the original length and level controls for WAV exports.
-async function cabinetAudio(ch,rate,yieldFn){
+const CABINET_MODELS={
+ closed412:{highPass:85,bodyLow:185,bodyHigh:430,bodyGain:.6,presenceLow:1800,presenceHigh:4200,presenceGain:.14,cone:5600,rolloff:7200},
+ open112:{highPass:115,bodyLow:190,bodyHigh:390,bodyGain:.25,presenceLow:1400,presenceHigh:4200,presenceGain:.23,cone:6200,rolloff:8500}
+};
+// Independent filter state per channel; preserve the original length for export.
+async function cabinetAudio(ch,model,rate,yieldFn){
  const output=[];
  for(const input of ch){
-  const cone=rcStage(3800,rate),rolloff=rcStage(4800,rate),highPass=rcStage(85,rate,true);
-  const lowMid=rcStage(430,rate),highMid=rcStage(185,rate,true);
+  const cone=rcStage(model.cone,rate),rolloff=rcStage(model.rolloff,rate),highPass=rcStage(model.highPass,rate,true);
+  const bodyLowPass=rcStage(model.bodyHigh,rate),bodyHighPass=rcStage(model.bodyLow,rate,true);
+  const presenceLowPass=rcStage(model.presenceHigh,rate),presenceHighPass=rcStage(model.presenceLow,rate,true);
   const samples=new Float32Array(input.length);
   for(let start=0;start<input.length;start+=32768){
    const end=Math.min(start+32768,input.length);
    for(let i=start;i<end;i++){
     const x=highPass(input[i]);
-    samples[i]=rolloff(cone(x+.6*highMid(lowMid(x))));
+    const body=model.bodyGain*bodyHighPass(bodyLowPass(x));
+    const presence=model.presenceGain*presenceHighPass(presenceLowPass(x));
+    samples[i]=rolloff(cone(x+body+presence));
    }
    await yieldFn();
   }
@@ -340,13 +346,16 @@ function pedalScale(ch,level){return level===100?ch:ch.map(a=>Float32Array.from(
 async function processAudio(ch,p,progress=()=>{},yieldFn=()=>Promise.resolve(),rate=48000){
  const {cabinet,...withoutCabinet}=p;
  if(cabinet){
+  const name=cabinet===true?'closed412':cabinet;
+  if(!Object.hasOwn(CABINET_MODELS,name))throw Error('キャビネットの種類が不正です');
+  const model=CABINET_MODELS[name];
   const skipCabinet=band=>band.topology==='x100'?{...band,skipInternalCabinet:true}:band;
   const settings=withoutCabinet.bands?{...withoutCabinet,bands:withoutCabinet.bands.map(skipCabinet)}:skipCabinet(withoutCabinet);
   const result=await processAudio(ch,settings,v=>progress(v*.95),yieldFn,rate);
   const raw=result.pedalRaw??result;
-  const A=await cabinetAudio(raw.A,rate,yieldFn);
-  const B=await cabinetAudio(raw.B,rate,yieldFn);
-  const dry=await cabinetAudio(result.dry??ch,rate,yieldFn);
+  const A=await cabinetAudio(raw.A,model,rate,yieldFn);
+  const B=await cabinetAudio(raw.B,model,rate,yieldFn);
+  const dry=await cabinetAudio(result.dry??ch,model,rate,yieldFn);
   progress(1);
   if(!result.pedalRaw)return {...result,params:p,A,B,dry};
   const level=100*outputGain(p.pedal);

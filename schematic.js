@@ -24,6 +24,7 @@ const CircuitDrawing = (() => {
       parts.push({ref,value,scope,role,details});return ref;
     }
     const activePedal=params.pedal?.enabled, pedal=params.pedal;
+    const cabName=params.cabinet==='open112'?'Open-back 1x12 style':'Closed-back 4x12 style';
     const commonTone=activePedal&&(multi||!['rat','ts9','wah','sd1'].includes(effective.topology))?core.pedalToneR(pedal.tone,pedal.toneR):0;
     const extraPages=[];
     function symbols(page,scope){
@@ -300,14 +301,14 @@ const CircuitDrawing = (() => {
       txt(774,551,'+'+number(pedal.outputBoostDb??0)+' dB',14);
       if(params.cabinet){
         line(940,536,965,536);box(965,508,175,56);
-        txt(977,532,'Shared cabinet (digital)',15);txt(977,551,'Closed-back 4x12 style',13);
+        txt(977,532,'Shared cabinet (digital)',15);txt(977,551,cabName,13);
         line(1140,536,1170,536);txt(1144,520,'OUT',13);
       }else{line(940,536,1120,536);txt(1065,520,'OUT',15);}
     }else{
       node(472,402,256,multi?'SUM / OUTPUT':'OUTPUT','Unity level');
       if(params.cabinet){
         line(600,472,600,513);
-        node(472,513,256,'SHARED CABINET','Closed-back 4x12 style (digital)');
+        node(472,513,256,'SHARED CABINET',cabName+' (digital)');
       }
     }
     // Keep a single circuit immediately visible. The routing sheet also records shared output controls.

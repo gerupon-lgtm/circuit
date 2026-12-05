@@ -76,7 +76,16 @@ const cfg={...C.DEFAULTS,...C.PRESETS.od,os:1,branches:{pos:[C.part()],neg:[C.pa
  const filteredAfter=await render(unfiltered.B,{...pad,cabinet:true});
  assert.deepEqual(on.B,filteredAfter.dry);
  const highs=await render([sine(6000)],{...pad,cabinet:true});
- assert(C.stats(highs.dry).rms<C.stats(on.dry).rms*.5);
+ const upperTreble=await render([sine(9000)],{...pad,cabinet:true});
+ assert(C.stats(upperTreble.dry).rms<C.stats(on.dry).rms*.5);
+ const closed=await render(input,{...x100,cabinet:'closed412'});
+ const open=await render(input,{...x100,cabinet:'open112'});
+ assert.deepEqual(closed.B,on.B);
+ assert.notDeepEqual(closed.B,open.B);
+ const openHighs=await render([sine(6000)],{...pad,cabinet:'open112'});
+ assert(C.stats(openHighs.dry).rms>C.stats(highs.dry).rms);
+ assert(C.stats(open.dry).rms<C.stats(closed.dry).rms);
+
  const mix={...sounds.create('multi',0),bands:[0,1,2].map(()=>({...cfg,bypass:true,mixDb:0,delayMs:0})),cabinet:true};
  const allBypassed=await render(input,mix);
  assert.deepEqual(allBypassed.dry,on.dry);
