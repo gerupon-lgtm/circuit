@@ -106,14 +106,15 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
   return core.stats([(await core.processAudio(wave,p,undefined,undefined,32000)).B[0].slice(1000)]).rms;
  };
  assert(await sdTone(100)>3*await sdTone(0));
- const rock=await Promise.all([0,1].map(async mode=>{
+ assert.equal(sounds.families.x100[1][0][0],'DIST');
+ const rock=await Promise.all([1,0].map(async mode=>{
   const p={...sounds.create('x100',mode),os:1};
   const quiet=take.ch.map(wave=>Float32Array.from(wave,x=>x*.25));
   return Promise.all([quiet,take.ch].map(ch=>core.processAudio(ch,p,undefined,undefined,take.rate)));
  }));
  assert(rock[0][0].imax<1e-6 && rock[0][1].imax>1e-4);
  assert(rock[1][0].imax>1e-4 && rock[1][1].ampB.sat>rock[0][1].ampB.sat);
- const withoutCompression=await core.processAudio(take.ch,{...sounds.create('x100',0),os:1,xThreshold:1},undefined,undefined,take.rate);
+ const withoutCompression=await core.processAudio(take.ch,{...sounds.create('x100',1),os:1,xThreshold:1},undefined,undefined,take.rate);
  assert(core.stats(withoutCompression.B).rms>core.stats(rock[0][1].B).rms);
  const base=sounds.create('ts9',0);
  const sine=f=>Float32Array.from({length:6400},(_,i)=>.0001*Math.sin(2*Math.PI*f*i/32000));

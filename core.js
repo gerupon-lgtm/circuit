@@ -1,6 +1,6 @@
-/* Diode Circuit Lab v0.18.0 | independent offline DSP */
+/* Diode Circuit Lab v0.18.1 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.18.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.18.1', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validate(p){validateTone(p);validateFeedback(p);
@@ -57,7 +57,7 @@ OPAMPS.lm308={name:'LM308（近似）',gbw:1,slew:0.3,a0db:100,min:2,max:18,sour
 const PRESETS={passive:{topology:'passive',vfs:1,drive:12,r:4700},clean:{topology:'amp',vfs:.1,drive:0,rg:10000,rf:10000},od:{topology:'feedback',vfs:.1,drive:0,rg:4700,rf:22000},dist:{topology:'post',vfs:.1,drive:0,rg:4700,rf:220000,r:4700},fuzz:{topology:'post',vfs:.1,drive:0,rg:1000,rf:1000000,r:1000},
  ts9:{topology:'ts9',opamp:'4558',vfs:.3,drive:0,rg:4700,rf:151000,cgNF:47,cfPF:51,tsTone:92,tsCap:220,tsTaper:'C'},
  sd1:{topology:'sd1',opamp:'4558',vfs:.35,drive:0,rg:4700,rf:533000,cgNF:47,cfPF:0,preTone:'hp',preR:100000,preC:18,sdTone:50},
- x100:{topology:'x100',opamp:'4558',vfs:.5,drive:0,rg:4700,rf:33000,r:1000,cfPF:0,xThreshold:.12,xAttack:2,xRelease:65},
+ x100:{topology:'x100',opamp:'4558',vfs:.5,drive:0,rg:4700,rf:120000,r:1000,cfPF:0,xThreshold:.09,xAttack:2,xRelease:65},
  wah:{topology:'wah',opamp:'4558',vfs:.5,drive:0,rg:1000,rf:54700,cfPF:1000,wahAttack:1000,wahRelease:22000,wahCap:4.7,wahMix:55,wahHold:10},
  rat:{topology:'rat',opamp:'lm308',gbw:1,slew:0.3,a0db:100,vfs:.1,drive:0,os:4,rg:560,cgNF:4700,ratR2:47,ratC2:2200,rf:33000,cfPF:100,r:1000,ratFilterR:11000,ratFilterC:3.3},
  sat:{topology:'amp',vfs:.1,drive:0,rg:1000,rf:1000000}};
