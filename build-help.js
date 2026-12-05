@@ -12,6 +12,11 @@ const BuildHelp = (() => {
     amp: ['増幅器', 'オペアンプが入力を増幅します。抵抗が同じでも、部品の帯域や電圧を変えられる速さによって、高い音への追従が変わります。'],
     power: ['電源', '電源は増幅器の出力が振れる範囲を決めます。電源を下げると、大きい音で出力が頭打ちになりやすくなります。'],
     feedback: ['帰還回路', '出力の一部を入力側に戻して増幅率を決めます。抵抗で増幅の強さを、コンデンサで強く増幅する音域を変えられます。'],
+    tsFilter:['TSトーン','1 kΩとコンデンサで高域を落とし、次の増幅段で明るさを調整します。容量を大きくすると音が丸くなります。'],
+    wahDetector:['感度と反応時間','検出アンプのRfを上げると小さな入力にも反応します。充電抵抗を増やすと開くのが遅くなり、放電抵抗を増やすと戻りがゆっくりになります。'],
+    wahFilter:['ワウの音域とMIX','C5・C6の容量をそろえて大きくすると低い音域で動きます。MIXを上げると動く帯域を強調し、下げると低音を残します。'],
+    wahPos:['D1・充電側','検出した電圧で保持コンデンサを充電します。LEDはシリコンより高い電圧で導通し、ワウの開き方が変わります。'],
+    wahNeg:['D2・クランプ側','検出信号の負側を基準にそろえます。部品を替えると、次の正側のピークでD1に渡る電圧が変わります。'],
     ratFeedback:['2本の帰還枝','各枝は抵抗とコンデンサの直列です。容量を大きくすると、より低い音から増幅に効きます。RAT型では容量0でその枝を外します。'],
     ratFilter:['RAT FILTER','クリップの後で高音を落とします。抵抗または容量を大きくすると、ピックの擦れる高音が丸くなります。'],
     resistor: ['直列抵抗 R', 'ダイオードに流れ込む電流を制限します。同じ強い入力でRを大きくすると、物理近似では電流が減り、導通時の出力電圧も変わります。'],
@@ -94,6 +99,7 @@ const BuildHelp = (() => {
     reset: ['初期値に戻す', '回路の設定を初期値に戻します。作った条件を記録したい場合は、先に設定・検証JSONを保存できます。']
   };
   const aliases = {
+    tsTone:'tsFilter',tsCap:'tsFilter',wahAttack:'wahDetector',wahRelease:'wahDetector',wahHold:'wahDetector',wahCap:'wahFilter',wahMix:'wahFilter',
     ratR2:'ratFeedback', ratC2:'ratFeedback', ratFilterR:'ratFilter', ratFilterC:'ratFilter', routing:'route', topology:'layout', opamp:'amp', r:'resistor',
     preTone:'pre', postTone:'post', saveA:'save', saveB:'save'
   };

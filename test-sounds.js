@@ -19,7 +19,25 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
    assert.match(dxf,/\$INSUNITS\r\n70\r\n4/);total++;
   }
  }
- assert.equal(total,25);
+ assert.equal(total,31);
+ // One identical recorded pick at two input strengths must move the detector
+ // differently. Compare Si and LED at equal settings, before listening gain.
+ const fs=require('node:fs'),bytes=fs.readFileSync(__dirname+'/samples/guitar-3.wav');
+ const take=core.parseWav(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+ function envelope(index,scale){
+  const p=sounds.create('wah',index),detector=core.circuit(p,true).stepper(take.rate);
+  let peak=0;
+  for(const x of take.ch[0]){detector.step(x*p.vfs*scale);peak=Math.max(peak,detector.metrics().env);}
+  return peak;
+ }
+ const si=envelope(0,1),led=envelope(1,1);
+ assert(si>led && led>.1 && led>envelope(1,.25)*2);
+ assert.equal(led,envelope(2,1));
+ const base=sounds.create('ts9',0);
+ const sine=f=>Float32Array.from({length:6400},(_,i)=>.0001*Math.sin(2*Math.PI*f*i/32000));
+ const amplitude=async (f,tone)=>core.stats([(await core.processAudio([sine(f)],{...base,os:1,tsTone:tone},undefined,undefined,32000)).B[0].slice(2000)]).rms;
+ assert(await amplitude(720,50)>2*await amplitude(70,50));
+ assert(await amplitude(4000,100)>2*await amplitude(4000,0));
  const rat=sounds.create('rat',0);
  const edited={...rat,rf:40000,pedal:{enabled:true,drive:50,tone:50,level:100}};
  assert(draw.create(core,edited).parts.some(p=>p.value==='40 kOhm'));

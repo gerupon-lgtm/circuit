@@ -1,9 +1,13 @@
-/* Diode Circuit Lab v0.14.0 | independent offline DSP */
+/* Diode Circuit Lab v0.15.0 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.14.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.15.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-function validate(p){validateTone(p);validateFeedback(p);if(p.topology==='rat'){for(const [key,min,max] of [['ratR2',1,1e6],['ratC2',0,1e5],['ratFilterR',0,1e5],['ratFilterC',.1,1e5],['rf',100,1e5]])if(!Number.isFinite(p[key])||p[key]<min||p[key]>max)throw Error(key+' の範囲外');}for(const [k,lo,hi] of [['r',10,1000000],['vf',.05,4],['isNa',1e-20,100000],['n',1,6],['rs',0,1000],['vfs',.1,5],['drive',-24,24]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi} の範囲を指定してください`);if(p.branches)validateBranches(p.branches);if(![1,4,8].includes(p.os))throw Error('oversampling');if(p.topology&&p.topology!=='passive'){if(!['feedback','post','amp','rat'].includes(p.topology))throw Error('回路形式');for(const [k,lo,hi] of [['rg',100,1000000],['rf',100,10000000],['supply',2.5,18],['headroom',.1,5],['gbw',.1,30],['slew',.05,30],['a0db',60,140]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi}`);if(p.headroom>=p.supply)throw Error('出力余裕は総電源電圧の半分未満にしてください');}return p;}
+function validate(p){validateTone(p);validateFeedback(p);
+ const ranges=p.topology==='ts9'?[['tsTone',0,100],['tsCap',1,1000],['rf',51000,551000]]:
+  p.topology==='wah'?[['wahAttack',100,100000],['wahRelease',1000,100000],['wahCap',1,47],['wahMix',0,100],['wahHold',.1,100],['rf',4700,104700]]:[];
+ for(const [key,lo,hi] of ranges)if(!Number.isFinite(p[key])||p[key]<lo||p[key]>hi)throw Error(key+' の範囲: '+lo+'〜'+hi);
+ if(p.topology==='rat'){for(const [key,min,max] of [['ratR2',1,1e6],['ratC2',0,1e5],['ratFilterR',0,1e5],['ratFilterC',.1,1e5],['rf',100,1e5]])if(!Number.isFinite(p[key])||p[key]<min||p[key]>max)throw Error(key+' の範囲外');}for(const [k,lo,hi] of [['r',10,1000000],['vf',.05,4],['isNa',1e-20,100000],['n',1,6],['rs',0,1000],['vfs',.1,5],['drive',-24,24]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi} の範囲を指定してください`);if(p.branches)validateBranches(p.branches);if(![1,4,8].includes(p.os))throw Error('oversampling');if(p.topology&&p.topology!=='passive'){if(!['feedback','post','amp','rat','ts9','wah'].includes(p.topology))throw Error('回路形式');for(const [k,lo,hi] of [['rg',100,1000000],['rf',100,10000000],['supply',2.5,18],['headroom',.1,5],['gbw',.1,30],['slew',.05,30],['a0db',60,140]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi}`);if(p.headroom>=p.supply)throw Error('出力余裕は総電源電圧の半分未満にしてください');}return p;}
 function model(p){validate(p);if(p.branches)return networkModel(p);const a=p.n*A25,is=p.isNa*1e-9,rs=p.rs,r=p.r;
  // Individual diode: V=a*log(1+I/Is)+Rs*I. For reverse branch u<=0.
  function reverse(v){if(rs===0)return is*Math.expm1(-v/a);let u=-v/a;for(let k=0;k<5;k++){const e=Math.exp(u);u-=(a*u+rs*is*(e-1)+v)/(a+rs*is*e);}return is*Math.expm1(u);}
@@ -48,6 +52,8 @@ const DIODES={si:{name:'1N4148 (Si)',vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,
 const OPAMPS={'4558':{name:'NJM4558',gbw:3,slew:1,a0db:100,min:4,max:18,source:'https://www.nisshinbo-microdevices.co.jp/ja/products/operational-amplifier/spec/?product=njm4558',note:'メーカー製品仕様の標準値'},tl072:{name:'TL072 (TI)',gbw:3,slew:13,a0db:100,min:3.5,max:15,source:'https://www.ti.com/product/TL072',note:'GBW/SRは製品ページ標準値。A0=100 dBは試作仮定'},ne5532:{name:'NE5532 (TI)',gbw:10,slew:9,a0db:100,min:5,max:15,source:'https://www.ti.com/product/NE5532',note:'GBW/SRは製品詳細欄の標準値（同ページ概要の12 MHz/5 V/µsとは異なる）。A0=100 dBは100 V/mVに対応。'}};
 OPAMPS.lm308={name:'LM308（近似）',gbw:1,slew:0.3,a0db:100,min:2,max:18,source:'https://www.analog.com/en/products/lm308.html',note:'試聴モデルの近似。GBW・SRは補償条件に依存、A0は仮定'};
 const PRESETS={passive:{topology:'passive',vfs:1,drive:12,r:4700},clean:{topology:'amp',vfs:.1,drive:0,rg:10000,rf:10000},od:{topology:'feedback',vfs:.1,drive:0,rg:4700,rf:22000},dist:{topology:'post',vfs:.1,drive:0,rg:4700,rf:220000,r:4700},fuzz:{topology:'post',vfs:.1,drive:0,rg:1000,rf:1000000,r:1000},
+ ts9:{topology:'ts9',opamp:'4558',vfs:.3,drive:0,rg:4700,rf:151000,cgNF:47,cfPF:51,tsTone:50,tsCap:220},
+ wah:{topology:'wah',opamp:'4558',vfs:.5,drive:0,rg:1000,rf:54700,cfPF:1000,wahAttack:1000,wahRelease:22000,wahCap:4.7,wahMix:55,wahHold:10},
  rat:{topology:'rat',opamp:'lm308',gbw:1,slew:0.3,a0db:100,vfs:.1,drive:0,os:4,rg:560,cgNF:4700,ratR2:47,ratC2:2200,rf:33000,cfPF:100,r:1000,ratFilterR:11000,ratFilterC:3.3},
  sat:{topology:'amp',vfs:.1,drive:0,rg:1000,rf:1000000}};
 
@@ -78,6 +84,75 @@ function ratStepper(p, post, rail, a0, rate) {
  }
  return {step,metrics:()=>({peakAmp,sat,slewCount,imax,pmax})};
 }
+// Ideal second op-amp stage. The 20k tone wiper splits its RC current between
+// the input node and the feedback node. Integrate both capacitors implicitly.
+function tsToneStage(p,rate){
+ const t=p.tsTone/100, inputShare=1-t, feedbackShare=t;
+ const series=220+20000*t*(1-t), z=1/(rate*220e-9), admittance=1/(series+z);
+ const c=rate*p.tsCap*1e-9, denom=.001+c+inputShare*admittance;
+ const rail=p.supply-p.headroom;
+ let low=0,wiperCap=0;
+ return x=>{
+  low=(x*.001+c*low+inputShare*admittance*wiperCap)/denom;
+  const current=(low-wiperCap)*admittance;
+  wiperCap+=z*current;
+  return clamp(low+1000*feedbackShare*current,-rail,rail);
+ };
+}
+// Invert a single forward string plus series resistance, once per lookup table.
+function rectifierCurrent(parts,physical,r,limit){
+ if(!parts.length)return ()=>0;
+ const model=stringModel(parts);
+ if(!physical)return v=>Math.max(0,(v-model.threshold)/r);
+ const count=1024,table=new Float64Array(count+1);
+ for(let n=1;n<=count;n++){
+  const v=n*limit/count;
+  let lo=0,hi=v/r;
+  for(let k=0;k<28;k++){const i=(lo+hi)/2;if(i*r+model.forwardV(i)>v)hi=i;else lo=i;}
+  table[n]=(lo+hi)/2;
+ }
+ return v=>{
+  const at=clamp(v*count/limit,0,count),j=Math.min(Math.floor(at),count-1);
+  return table[j]+(at-j)*(table[j+1]-table[j]);
+ };
+}
+// Q-Tripper-inspired detector: AC coupling capacitor, negative clamp D2,
+// charge diode D1 and leaky reservoir. Only the control path is rectified.
+function wahStepper(p,physical,rate){
+ const rail=p.supply-p.headroom,dt=1/rate,zc=dt/10e-6,zh=dt/(p.wahHold*1e-6);
+ const decay=1/(1+zh/p.wahRelease),series=p.wahAttack+zc;
+ const parts=p.branches??{pos:[part()],neg:[part()]};
+ const charge=rectifierCurrent(parts.pos,physical,series+zh*decay,2*rail+.01);
+ const restore=rectifierCurrent(parts.neg,physical,series,2*rail+.01);
+ const idealGain=1+p.rf/p.rg,gain=idealGain/(1+idealGain/10**(p.a0db/20)),gainAC=gain-1;
+ const bandwidth=Math.min(p.gbw*1e6/gain,p.cfPF?1/(2*Math.PI*p.rf*p.cfPF*1e-12):Infinity);
+ const smooth=-Math.expm1(-2*Math.PI*bandwidth/rate),maxDelta=p.slew*1e6/rate;
+ const mix=p.wahMix/100,cap=p.wahCap*1e-9;
+ let coupling=0,env=0,controlAmp=0,ac=0,ic1=0,ic2=0,peakAmp=0,sat=0,slewCount=0,imax=0,pmax=0;
+ function step(x){
+  ac+=smooth*(gainAC*x-ac);
+  const target=clamp(x+ac,-rail,rail),delta=target-controlAmp;
+  if(Math.abs(delta)>maxDelta)slewCount++;
+  controlAmp+=clamp(delta,-maxDelta,maxDelta);
+  if(Math.abs(controlAmp)>=rail-1e-6)sat++;
+  const source=controlAmp-coupling;
+  env*=decay;
+  const up=charge(source-env),down=restore(-source);
+  coupling+=zc*(up-down);env+=zh*decay*up;
+  imax=Math.max(imax,up,down);
+  pmax=Math.max(pmax,up*Math.max(0,source-env-series*up),down*Math.max(0,-source-series*down));
+  // Behavioral JFET conductance and a stable two-pole audio filter.
+  const opening=clamp(env/2.4,0,1);
+  const conductance=1/47000+1/1e6+opening*opening/470;
+  const hz=Math.sqrt(conductance/470000)/(2*Math.PI*cap);
+  const g=Math.tan(Math.PI*Math.min(.4,hz/rate)),damping=.58;
+  const band=(ic1+g*(x-ic2))/(1+g*(g+damping)),low=ic2+g*band;
+  ic1=2*band-ic1;ic2=2*low-ic2;
+  peakAmp=Math.max(peakAmp,Math.abs(controlAmp));
+  return clamp((1-mix)*low+mix*band,-rail,rail);
+ }
+ return {step,metrics:()=>({peakAmp,sat,slewCount,imax,pmax,env})};
+}
 // Ideal-source, non-inverting amplifier; feedback diode pair between output and minus input.
 // The inverting-node KCL is solved using a lookup table in output voltage.
 // supply is the half-span, referenced to ideal midpoint (single supply) or ground (dual).
@@ -86,7 +161,16 @@ function powerInfo(p){const single=p.supplyMode!=='dual',span=2*p.supply,ref=sin
 // The LUT of diodeDiff uses knots at y = j*rail/16384. Fixed clipping uses its actual knees.
 // The index accelerator only narrows the exact interpolation bracket; it does not approximate the inverse.
 function inverseFeedback(eq,rail,k,m,p,physical,c){const y=[];if(physical){for(let j=-16384;j<=16384;j++)y.push(rail*j/16384);}else{y.push(-rail);const n=(m.neg?.threshold??p.vf)*k,t=(m.pos?.threshold??p.vf)*k;if(n<rail)y.push(-n);if(t<rail)y.push(t);y.push(rail);}const z=Float64Array.from(y,v=>eq(v)+v/c),N=z.length-1,min=z[0],max=z[N],M=physical?32768:32,idx=new Uint32Array(M+1);let j=0;for(let i=0;i<=M;i++){const v=min+(max-min)*i/M;while(j<N-1&&z[j+1]<=v)j++;idx[i]=j;}return v=>{if(v<=min)return -rail;if(v>=max)return rail;const a=Math.max(0,Math.min(M-1,Math.floor((v-min)/(max-min)*M)));let l=idx[a],h=Math.min(N,idx[a+1]+1);if(z[l]>v)l=0;if(z[h]<v)h=N;while(h-l>1){const m=(l+h)>>1;if(z[m]<=v)l=m;else h=m;}return y[l]+(y[l+1]-y[l])*(v-z[l])/(z[l+1]-z[l]);};}
-function circuit(p,physical){validate(p);const m=model(p);if(!p.topology||p.topology==='passive')return {dc:physical?m.solve:m.hard,m};const gain=1+p.rf/p.rg,rail=p.supply-p.headroom,a0=10**(p.a0db/20),k=1+p.rg/p.rf;
+function circuit(p,physical){validate(p);
+ if(p.topology==='ts9'){
+  const clipping=circuit({...p,topology:'feedback'},physical);
+  return {...clipping,stepper(rate){
+   const clip=clipping.stepper(rate),tone=tsToneStage(p,rate);
+   return {step:x=>tone(clip.step(x)),metrics:clip.metrics};
+  }};
+ }
+ if(p.topology==='wah')return {m:model(p),stepper:rate=>wahStepper(p,physical,rate)};
+ const m=model(p);if(!p.topology||p.topology==='passive')return {dc:physical?m.solve:m.hard,m};const gain=1+p.rf/p.rg,rail=p.supply-p.headroom,a0=10**(p.a0db/20),k=1+p.rg/p.rf;
  const eff={...p,r:p.rg/k};const diodeDiff=p.topology==='feedback'?(physical?lut(eff,rail/k):m.hard):null;
  const minus=y=>p.topology==='rat'||(p.cgNF??0)>0?y:diodeDiff?y-diodeDiff(y/k):y/gain;
  const post=['post','rat'].includes(p.topology)?(physical?lut(p,rail):m.hard):y=>y;
@@ -113,6 +197,14 @@ function pedalEffective(p){
    const t=pedal.tone/100;
    q.ratFilterR=t<=.5?q.ratFilterR+(100000-q.ratFilterR)*(1-2*t)**2:q.ratFilterR*(2-2*t)**2;
   }
+ }else if(q.topology==='wah'||q.topology==='ts9'){
+  const wah=q.topology==='wah',lo=wah?4700:51000,hi=wah?104700:551000;
+  const travel=pedal.drive/50;
+  q.rf=travel<=1?lo+(q.rf-lo)*travel:q.rf+(hi-q.rf)*(travel-1);
+  if(!base.bands){
+   const key=wah?'wahMix':'tsTone',v=pedal.tone/50;
+   q[key]=v<=1?q[key]*v:q[key]+(100-q[key])*(v-1);
+  }
  }else q.rf=Math.max(100,Math.min(1e7,q.rf*10**((pedal.drive-50)/50)));return q;};
  const q=adjust(base);if(base.bands)q.bands=base.bands.map(adjust);return q;
 }
@@ -134,7 +226,7 @@ function unityPosition(pedal,dryRms,wetRms){
 }
 function pedalScale(ch,level){return level===100?ch:ch.map(a=>Float32Array.from(a,x=>x*level/100));}
 async function processAudio(ch,p,progress=()=>{},yieldFn=()=>Promise.resolve(),rate=48000){
- if(p.pedal?.enabled){const effective=pedalEffective(p),r=await processAudio(ch,effective,progress,yieldFn,rate),res=pedalToneR(p.pedal.tone,p.pedal.toneR??100000),cap=p.pedal.toneC??4.7;if(res&&(p.bands||p.topology!=='rat')){rcFilter(r.A,'lp',res,cap,rate,true);rcFilter(r.B,'lp',res,cap,rate,true);}const raw={A:r.A,B:r.B},gainPercent=100*outputGain(p.pedal);return {...r,params:p,effective,pedalRaw:raw,A:pedalScale(raw.A,gainPercent),B:pedalScale(raw.B,gainPercent)};}
+ if(p.pedal?.enabled){const effective=pedalEffective(p),r=await processAudio(ch,effective,progress,yieldFn,rate),res=pedalToneR(p.pedal.tone,p.pedal.toneR??100000),cap=p.pedal.toneC??4.7;if(res&&(p.bands||!['rat','ts9','wah'].includes(p.topology))){rcFilter(r.A,'lp',res,cap,rate,true);rcFilter(r.B,'lp',res,cap,rate,true);}const raw={A:r.A,B:r.B},gainPercent=100*outputGain(p.pedal);return {...r,params:p,effective,pedalRaw:raw,A:pedalScale(raw.A,gainPercent),B:pedalScale(raw.B,gainPercent)};}
  if(p.bands)return multibandAudio(ch,p,progress,yieldFn,rate);validate(p);const pre=p.preTone??'off',post=p.postTone??'off';const src=rcFilter(ch,pre,p.preR??10000,p.preC??47,rate);const done=await (!p.topology||p.topology==='passive'?passiveAudio(src,p,progress,yieldFn):ampAudio(src,p,rate,progress,yieldFn));if(post!=='off'){rcFilter(done.A,post,p.postR??10000,p.postC??22,rate,true);rcFilter(done.B,post,p.postR??10000,p.postC??22,rate,true);}return done;}
 function parseWav(buffer){const d=new DataView(buffer),str=(o,n)=>String.fromCharCode(...new Uint8Array(buffer,o,n));if(d.byteLength<12||str(0,4)!=='RIFF'||str(8,4)!=='WAVE')throw Error('RIFF/WAVE（リトルエンディアン）のみ対応');let limit=d.getUint32(4,true)+8;if(limit>d.byteLength||limit<12)throw Error('WAVが途中で切れています');let fmt=null,data=null;for(let o=12;o+8<=limit;){const id=str(o,4),n=d.getUint32(o+4,true),q=o+8;if(q+n>limit)throw Error('WAVチャンクが不正です');if(id==='fmt '&&n>=16){let format=d.getUint16(q,true),channels=d.getUint16(q+2,true),rate=d.getUint32(q+4,true),align=d.getUint16(q+12,true),bits=d.getUint16(q+14,true),valid=bits;if(format===65534){if(n<40||d.getUint16(q+16,true)<22)throw Error('拡張WAVヘッダーが不正');valid=d.getUint16(q+18,true)||bits;format=d.getUint32(q+24,true);const guid=[0,0,16,0,128,0,0,170,0,56,155,113];if(guid.some((v,i)=>d.getUint8(q+28+i)!==v))throw Error('未対応の拡張WAV形式');}fmt={format,channels,rate,align,bits,valid};}else if(id==='data'&&!data)data={q,n};o=q+n+(n&1);}
  if(!fmt||!data)throw Error('fmt/dataがありません');const {format,channels,rate,align,bits,valid}=fmt;if(![1,2].includes(channels)||rate<8000||rate>192000||!((format===1&&[8,16,24,32].includes(bits))||(format===3&&[32,64].includes(bits)))||align!==channels*bits/8||valid<1||valid>bits||data.n%align)throw Error('対応形式: mono/stereo・PCM 8/16/24/32bit または float32/64・8〜192kHz');let n=data.n/align;if(!n||n/rate>120||n*channels>12000000)throw Error('空のWAV、または120秒 / 合計1200万サンプルを超えています');const out=Array.from({length:channels},()=>new Float32Array(n));let q=data.q;for(let i=0;i<n;i++)for(let c=0;c<channels;c++,q+=bits/8){let x;if(format===3)x=bits===32?d.getFloat32(q,true):d.getFloat64(q,true);else if(bits===8)x=(d.getUint8(q)-128)/128;else if(bits===16)x=d.getInt16(q,true)/32768;else if(bits===24){let v=d.getUint8(q)|(d.getUint8(q+1)<<8)|(d.getUint8(q+2)<<16);x=(v<<8>>8)/8388608;}else x=d.getInt32(q,true)/2147483648;if(!Number.isFinite(x)||Math.abs(x)>16)throw Error('非有限値、または±16を超えるサンプルは扱えません');out[c][i]=x;}return {ch:out,rate,format,bits};}
