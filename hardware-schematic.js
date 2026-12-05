@@ -101,6 +101,7 @@ const HardwareSchematic = (() => {
   rat:['RAT風ディストーション','RAT-style distortion'],
   wah:['オートワウ','Auto wah'],
   multi:['3帯域ドライブ','Three-band drive'],
+  'multi-lead':['3帯域ドライブ・中域リード','Three-band drive / Mid lead'],
  };
  const dualAmp='NJM4558D / DIP-8';
  const powerPins=(...chips)=>chips.map(chip=>[chip,dualAmp,'power','VCC','GND']);
@@ -117,7 +118,7 @@ const HardwareSchematic = (() => {
    {...supply,rows:rows.slice(0,12)},
    {tab:'各ICの電源',title:'Power pins and local decoupling',rows:rows.slice(12),notes:[
     'Place one 100 nF capacitor close to pins 8 and 4 of each IC.',
-    'C8 is the capacitor for U1. C_PWR2 through C_PWR5 are for U2 through U5.'
+    'C8 is for U1. Match the C_PWR suffix to the IC number for the other chips.'
    ]},
   ];
  }
@@ -278,6 +279,47 @@ const HardwareSchematic = (() => {
     ]},
    ...powerPages(['U1','U2','U3','U4','U5'],true),caseWiring,
   ];
+ }
+ function midLeadPages(){
+  const pages=multiPages().slice(0,4);
+  const [input,,drive,mix]=pages;
+  input.title='Input and 400 Hz / 1.6 kHz split';
+  input.notes[1]='Nominal frequencies: 400 Hz and 1592 Hz. Use 1% resistors and film capacitors.';
+  input.rows.find(row=>row[0]==='R_LOW')[1]='3.98 kOhm 1%';
+  input.rows.find(row=>row[0]==='R_UP')[1]='10 kOhm 1%';
+  drive.notes[1]='D_MA and D_MB are in series. D_MC is the opposing germanium branch.';
+  drive.rows.splice(drive.rows.findIndex(row=>row[0]==='D_MA'),2,
+   ['D_MA','1N4148','diode','MID_WET','MID_D_SERIES'],
+   ['D_MB','1N4148','diode','MID_D_SERIES','MID_INV'],
+   ['D_MC','1N60','diode','MID_INV','MID_WET']);
+  drive.rows.find(row=>row[0]==='R_MF')[1]='220 kOhm';
+  drive.rows.find(row=>row[0]==='R_HF')[1]='220 kOhm';
+
+  const filters={
+   tab:'クリップ後のRC',title:'Post-clip RC filters',
+   notes:['U5A buffers the high shunt clipper before its RC filter.',
+          'U6A and U6B buffer the RC nodes so the summing network does not load the filters.'],
+   rows:[
+    ...mix.rows.slice(0,2),
+    ['C_M_HP','39 nF film','cap','MID_WET','MID_HP'],
+    ['R_M_HP','10 kOhm 1%','r','MID_HP','VREF'],
+    ['U6A',dualAmp,'ampA','MID_HP','MID_MIX','MID_MIX'],
+    ['C_H_HP','10 nF film','cap','HIGH_WET','HIGH_HP'],
+    ['R_H_HP','10 kOhm 1%','r','HIGH_HP','VREF'],
+    ['U6B',dualAmp,'ampB','HIGH_HP','HIGH_MIX','HIGH_MIX'],
+   ],
+  };
+  mix.notes=['The summing resistors set the nominal mix: LOW +3 dB, MID -10 dB, HIGH -14 dB.',
+             'The output amplifier clips if the sum exceeds its available headroom.'];
+  mix.rows.splice(0,8,
+   ['R_SL','47.5 kOhm 1%','r','LP_LO','SUM_PLUS'],
+   ['R_SM','210 kOhm 1%','r','MID_MIX','SUM_PLUS'],
+   ['R_SH','332 kOhm 1%','r','HIGH_MIX','SUM_PLUS'],
+   ['U5B',dualAmp,'ampB','SUM_PLUS','SUM_OUT','SUM_MINUS'],
+   ['R_SG','100 kOhm 1%','r','SUM_MINUS','VREF'],
+   ['R_SF','93.1 kOhm 1%','r','SUM_MINUS','SUM_OUT']);
+  pages.splice(3,0,filters);
+  return [...pages,...powerPages(['U1','U2','U3','U4','U5','U6'],true),caseWiring];
  }
  function drawRow(page,row,x,y){
   const [ref,value,kind,...nets]=row;
@@ -515,11 +557,11 @@ const HardwareSchematic = (() => {
  }
  function create(drawing,version,type='wah'){
   const reference=type==='wah';
-  const pagesData=reference?wahPages:type==='multi'?multiPages():singlePages(type);
+  const pagesData=reference?wahPages:type==='multi-lead'?midLeadPages():type==='multi'?multiPages():singlePages(type);
   const [name,title]=hardwareNames[type];
   const parts=[],pages=[];
   for(const [index,section] of pagesData.entries()){
-   const sheetNumber=index+1+(type==='wah'?2:['passive','multi'].includes(type)?0:1);
+   const sheetNumber=index+1+(type==='wah'?2:['passive','multi','multi-lead'].includes(type)?0:1);
    const page=drawing.sheet(title+' / DIY 9 V / '+sheetNumber+'  '+section.title);
    page.tab=section.tab;
    page.txt(30,76,'Connect every matching net label. NC = leave open. GND and VREF are different nets.',17);

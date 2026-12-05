@@ -4,7 +4,7 @@ const drawing=require('./schematic');
 const hardware=require('./hardware-schematic');
 const exporter=require('./drawing-export');
 
-const documents=Object.fromEntries(['passive','amp','feedback','post','ts9','rat','wah','multi']
+const documents=Object.fromEntries(['passive','amp','feedback','post','ts9','rat','wah','multi','multi-lead']
  .map(type=>[type,hardware.create(drawing,'0.17.0',type)]));
 for(const [type,doc] of Object.entries(documents)){
  const refs=new Map(doc.parts.map(part=>[part.ref,part.details]));
@@ -47,4 +47,25 @@ assert.equal(multi.R_HIGH_B,'1 = LP_UP / 2 = HIGH_MINUS');
 assert.equal(multi.R_SL,'1 = LP_LO / 2 = SUM_PLUS');
 assert.equal(multi.R_SM,'1 = MID_WET / 2 = SUM_PLUS');
 assert.equal(multi.R_SH,'1 = HIGH_WET / 2 = SUM_PLUS');
-console.log('PASS all 8 DIY figures and exports, connected terminals, jack/bypass, op-amp supplies, wah polarity and crossover topology');
+const lead=parts('multi-lead');
+assert.equal(lead.D_MA,'A = MID_WET / K = MID_D_SERIES');
+assert.equal(lead.D_MB,'A = MID_D_SERIES / K = MID_INV');
+assert.equal(lead.D_MC,'A = MID_INV / K = MID_WET');
+assert.equal(lead.C_M_HP,'1 = MID_WET / 2 = MID_HP');
+assert.equal(lead.R_M_HP,'1 = MID_HP / 2 = VREF');
+assert.equal(lead.C_H_HP,'1 = HIGH_WET / 2 = HIGH_HP');
+assert.equal(lead.R_H_HP,'1 = HIGH_HP / 2 = VREF');
+assert.equal(lead.R_SM,'1 = MID_MIX / 2 = SUM_PLUS');
+assert.equal(lead.R_SH,'1 = HIGH_MIX / 2 = SUM_PLUS');
+const leadPreset=require('./sounds').create('multi',1);
+const value=ref=>Number.parseFloat(documents['multi-lead'].parts.find(p=>p.ref===ref).value);
+const r=['R_SL','R_SM','R_SH'].map(value);
+const total=r.reduce((sum,resistance)=>sum+1/resistance,0);
+const gain=1+value('R_SF')/value('R_SG');
+for(const [i,resistance] of r.entries()){
+ assert(Math.abs(20*Math.log10(gain/(total*resistance))-leadPreset.bands[i].mixDb)<.11);
+ assert.equal(leadPreset.bands[i].limit,false);
+}
+assert.equal(value('C_M_HP'),leadPreset.bands[1].postC);
+assert.equal(value('C_H_HP'),leadPreset.bands[2].postC);
+console.log('PASS all 9 DIY figures and exports, connected terminals, jack/bypass, op-amp supplies, wah polarity and crossover topology');

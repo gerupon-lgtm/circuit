@@ -20,8 +20,6 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
   }
  }
  assert.equal(total,31);
- // One identical recorded pick at two input strengths must move the detector
- // differently. Compare Si and LED at equal settings, before listening gain.
  const fs=require('node:fs'),bytes=fs.readFileSync(__dirname+'/samples/guitar-3.wav');
  const take=core.parseWav(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
  // The asymmetric mid stage generates a slow waveform offset on real picks.
@@ -35,10 +33,28 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
   }
   return peak;
  }
+ // Measure fluctuations about the local decay slope, over a sustained note.
+ function tailRipple(samples,rate){
+  const half=Math.round(rate*.015);
+  function level(time){
+   const center=Math.round(time*rate);
+   let squares=0;
+   for(let i=center-half;i<center+half;i++)squares+=samples[i]**2;
+   return 10*Math.log10(squares/(2*half));
+  }
+  let sum=0;
+  for(let i=0;i<240;i++){
+   const t=6.5+i*.01;
+   const ripple=level(t)-(level(t-.2)+level(t+.2))/2;
+   sum+=ripple*ripple;
+  }
+  return Math.sqrt(sum/240);
+ }
  for(const os of [1,4]){
   const lead=sounds.create('multi',1);
   for(const band of lead.bands)band.os=os;
-  const oldBands=lead.bands.map(b=>({...b}));
+  const oldBands=lead.bands.map((b,i)=>({...b,mixDb:[-5,0,-10][i],postTone:'off',cgNF:0,limit:i!==0}));
+  const prior=await core.processAudio(take.ch,{...lead,bands:oldBands},undefined,undefined,take.rate);
   Object.assign(oldBands[1],{rf:330000,mixDb:4,limit:false});
   const old=await core.processAudio(take.ch,{...lead,bands:oldBands},undefined,undefined,take.rate);
   const now=await core.processAudio(take.ch,lead,undefined,undefined,take.rate);
@@ -47,7 +63,9 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
   const mix=now.bandMetrics.map(({B,params})=>B.rms*10**(params.mixDb/20));
   assert(mix[1]>1.5*Math.max(mix[0],mix[2]));
   assert(now.bandMetrics[1].imax>0);
+  assert(tailRipple(now.B[0],take.rate)<.6*tailRipple(prior.B[0],take.rate));
  }
+ // Compare detector response at two levels of the same recorded pick.
  function envelope(index,scale){
   const p=sounds.create('wah',index),detector=core.circuit(p,true).stepper(take.rate);
   let peak=0;
@@ -69,5 +87,5 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
   const e=core.pedalEffective({...edited,pedal:{...edited.pedal,drive}});
   assert.equal(Math.round(e.rf),drive===0?100:drive===50?40000:100000);
  }
- console.log('PASS '+total+' distinct rendered factory sounds, part IDs, PDF offsets, DXF units, mid lead offset and RAT pot range');
+ console.log('PASS '+total+' distinct rendered factory sounds, part IDs, PDF offsets, DXF units, mid lead offset and decay ripple, and RAT pot range');
 })().catch(e=>{console.error(e);process.exitCode=1;});

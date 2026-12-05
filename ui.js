@@ -927,7 +927,8 @@ function setupDiagram(){
    model=CircuitDrawing.create(C,current);
    const active=p=>p.mute?'ミュート':p.bypass?'原音':({rat:'RAT型',ts9:'TS-9風',wah:'オートワウ',feedback:'帰還クリップ',post:'後段クリップ',amp:'増幅',passive:'受動クリップ'}[p.topology]);
    caption=current.bands?current.bands.map((p,i)=>bandNames[i]+'：'+active(p)).join(' ／ '):active(current)+' · '+(chosenSound?FactorySounds.families[chosenSound.family][1][chosenSound.index][0]:'個別設定');
-   hardware=HardwareSchematic.create(CircuitDrawing,C.VERSION,current.bands?'multi':current.topology);
+   const midLead=current.bands&&chosenSound?.family==='multi'&&chosenSound.index===1;
+   hardware=HardwareSchematic.create(CircuitDrawing,C.VERSION,current.bands?(midLead?'multi-lead':'multi'):current.topology);
    showDiagram(true);
   }catch(e){doc=null;$('diagramCaption').textContent='回路設定を確認してください。'+e.message;}
   $('diagramModes').hidden=!hardware;
