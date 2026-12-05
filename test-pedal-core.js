@@ -1,10 +1,17 @@
 const C=require('./core'),assert=require('node:assert/strict');
 for(const [dry,wet] of [[{rms:.1,peak:.8},{rms:4,peak:16}],[{rms:.2,peak:1.4},{rms:.05,peak:1.1}]]){
  const m=C.bypassMatch(dry,wet);
- assert(m.matched&&m.dryGain<=1&&m.wetGain<=1);
+ assert(m.matched&&m.dryGain===wet.rms/dry.rms&&m.wetGain===1);
  assert(Math.abs(dry.rms*m.dryGain-wet.rms*m.wetGain)<1e-12);
  assert(Math.max(dry.peak*m.dryGain,wet.peak*m.wetGain)*m.safe<=.98000000001);
 }
+// A low-crest-factor effect fits at its intended level; a spiky bypass can set the ceiling.
+const room=C.bypassMatch({rms:.1,peak:.2},{rms:.3,peak:.5});
+assert(Math.abs(room.dryGain-3)<1e-12&&room.safe===1);
+const transients=C.bypassMatch({rms:.05,peak:.65},{rms:4,peak:7});
+assert.equal(transients.safe,.98/(.65*80));
+const effectPeak=C.bypassMatch({rms:.2,peak:.3},{rms:.1,peak:2});
+assert.equal(effectPeak.safe,.98/2);
 const silent={rms:0,peak:0},active={rms:.1,peak:.8};
 for(const [dry,wet] of [[silent,silent],[silent,active],[active,silent]]){
  assert.deepEqual(C.bypassMatch(dry,wet),{dryGain:1,wetGain:1,safe:1,matched:false});

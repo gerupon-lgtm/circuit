@@ -20,7 +20,7 @@ const core = require('./core.js');
    const start=AudioBufferSourceNode.prototype.start;
    window.starts=[];
    AudioBufferSourceNode.prototype.start=function(when,offset,...rest){
-    starts.push({when,offset});return start.call(this,when,offset,...rest);
+    window.lastStartedBuffer=this.buffer;starts.push({when,offset});return start.call(this,when,offset,...rest);
    };
    const connect=AudioNode.prototype.connect;
    window.outputs=[];
@@ -229,10 +229,19 @@ const core = require('./core.js');
   console.log('PASS rendered audio handover',measured);
   // Capture the phase-aligned handover above before doing multiple footswitch operations.
   const audible=level=>page.waitForFunction(v=>window.pcm.length&&Math.abs(pcm.at(-1).data.at(-1)-v)<.0003,level);
-  await field('pedalMatch').check();await audible(.018);
-  await field('pedalStomp').click();await audible(.018);
-  await field('pedalStomp').click();await pot('potLevel',50);await audible(.009);
-  await pot('potLevel',100);await audible(.018);
+  // The last source started is B. With a constant dry signal its matched peak equals B's RMS.
+  const target=await page.evaluate(()=>{
+   const samples=lastStartedBuffer.getChannelData(0);
+   let sum=0,peak=0;
+   for(const v of samples){sum+=v*v;peak=Math.max(peak,Math.abs(v));}
+   const rms=Math.sqrt(sum/samples.length),safe=Math.min(1,.98/peak);
+   return {wet:samples[Math.floor(samples.length/2)]*safe,dry:rms*safe};
+  });
+  assert(target.dry>.018*2);
+  await field('pedalMatch').check();await audible(target.wet);
+  await field('pedalStomp').click();await page.waitForTimeout(180);await audible(target.dry);
+  await field('pedalStomp').click();await pot('potLevel',50);await audible(target.wet/2);
+  await pot('potLevel',100);await audible(target.wet);
   await field('pedalMatch').uncheck();await page.waitForFunction(()=>pcm.at(-1).data.at(-1)>.04);
   const startsBefore=await page.evaluate(()=>starts.length);
   await field('playSupply').selectOption('5');await ready();
