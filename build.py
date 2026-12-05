@@ -1,4 +1,6 @@
+import base64
 import json
+import wave
 import re
 from pathlib import Path
 root = Path(__file__).parent
@@ -21,4 +23,13 @@ manifest.write_bytes((json.dumps(data, ensure_ascii=False, indent=2) + '\n').enc
 html = re.sub(r'(href="\./(?:manifest\.webmanifest|icon-192\.png))\?v=[^"]+', r'\g<1>?v=' + release, html)
 for key, name in [('CORE','core.js'), ('SOUNDS','sounds.js'), ('DRAWING','schematic.js'), ('EXPORT','drawing-export.js'), ('BUILD_HELP','build-help.js'), ('UI','ui.js'), ('PWA','pwa.js')]:
     html = html.replace('/*__'+key+'__*/', (root/name).read_text(encoding='utf-8'))
+# Bundle the trimmed recordings so the same page works offline and from file://.
+recordings = json.loads((root/'samples'/'catalog.json').read_text(encoding='utf-8'))
+for clip in recordings:
+    path = root/'samples'/(clip['id'] + '.wav')
+    with wave.open(str(path), 'rb') as wav:
+        clip['seconds'] = round(wav.getnframes() / wav.getframerate(), 2)
+    clip['audio'] = base64.b64encode(path.read_bytes()).decode('ascii')
+payload = json.dumps(recordings, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+html = html.replace('__RECORDED_SAMPLES__', payload)
 (root/'index.html').write_bytes(html.encode('utf-8'))

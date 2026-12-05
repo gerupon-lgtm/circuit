@@ -1,0 +1,20 @@
+[
+  {
+    "id": "guitar-3",
+    "name": "実録ギター・RAT比較",
+    "description": "ピッキングから最後の音の減衰まで",
+    "spc": false
+  },
+  {
+    "id": "guitar-1",
+    "name": "実録ギター・余韻",
+    "description": "フレーズの終わりと伸びる音",
+    "spc": false
+  },
+  {
+    "id": "guitar-2",
+    "name": "実録ギター・音の切れ",
+    "description": "演奏と休符が交互に入る短い区間",
+    "spc": true
+  }
+]

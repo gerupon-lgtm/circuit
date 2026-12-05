@@ -66,6 +66,12 @@ async function test() {
     assert.match(await launch.locator('#buildHelpText').innerText(), /9 Vから5 V/);
     await launch.locator('#buildHelpClose').tap();
     assert(await launch.locator('#blockDialog').isVisible());
+    await launch.locator('#blockDone').click();
+    await launch.locator('#viewPedal').click();
+    await launch.locator('#dockSample').click();
+    await launch.locator('[data-sample="guitar-3"]').click();
+    await launch.waitForFunction(()=>document.querySelector('#info').textContent.includes('9.410 s')&&!document.getElementById('pedalPlay').disabled);
+    assert.equal(await launch.locator('#pedalSample').inputValue(),'guitar-3');
     await launch.close();
     console.log('PASS offline launch, generated audio and BUILD editing');
 
