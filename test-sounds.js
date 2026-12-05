@@ -24,6 +24,30 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
  // differently. Compare Si and LED at equal settings, before listening gain.
  const fs=require('node:fs'),bytes=fs.readFileSync(__dirname+'/samples/guitar-3.wav');
  const take=core.parseWav(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+ // The asymmetric mid stage generates a slow waveform offset on real picks.
+ // Compare the old recipe at equal settings before playback protection.
+ function peakWindowMean(samples, rate) {
+  const n=Math.round(rate*.025);
+  let sum=0,peak=0;
+  for(let i=0;i<samples.length;i++){
+   sum+=samples[i]-(i>=n?samples[i-n]:0);
+   peak=Math.max(peak,Math.abs(sum/n));
+  }
+  return peak;
+ }
+ for(const os of [1,4]){
+  const lead=sounds.create('multi',1);
+  for(const band of lead.bands)band.os=os;
+  const oldBands=lead.bands.map(b=>({...b}));
+  Object.assign(oldBands[1],{rf:330000,mixDb:4,limit:false});
+  const old=await core.processAudio(take.ch,{...lead,bands:oldBands},undefined,undefined,take.rate);
+  const now=await core.processAudio(take.ch,lead,undefined,undefined,take.rate);
+  assert(core.stats(now.B).peak<core.stats(old.B).peak*.4);
+  assert(peakWindowMean(now.B[0],take.rate)<peakWindowMean(old.B[0],take.rate)*.1);
+  const mix=now.bandMetrics.map(({B,params})=>B.rms*10**(params.mixDb/20));
+  assert(mix[1]>1.5*Math.max(mix[0],mix[2]));
+  assert(now.bandMetrics[1].imax>0);
+ }
  function envelope(index,scale){
   const p=sounds.create('wah',index),detector=core.circuit(p,true).stepper(take.rate);
   let peak=0;
@@ -45,5 +69,5 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
   const e=core.pedalEffective({...edited,pedal:{...edited.pedal,drive}});
   assert.equal(Math.round(e.rf),drive===0?100:drive===50?40000:100000);
  }
- console.log('PASS '+total+' distinct rendered factory sounds, part IDs, PDF offsets, DXF units and RAT pot range');
+ console.log('PASS '+total+' distinct rendered factory sounds, part IDs, PDF offsets, DXF units, mid lead offset and RAT pot range');
 })().catch(e=>{console.error(e);process.exitCode=1;});

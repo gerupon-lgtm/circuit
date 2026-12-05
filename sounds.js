@@ -50,7 +50,7 @@ const FactorySounds = (() => {
     ]],
     multi: ['3帯域ドライブ', [
       ['低音クリーン', '低域は原音、中域は帰還クリップ、高域は後段クリップ。', {}],
-      ['中域リード', '低域は原音。中域は非対称の帰還クリップで強く歪ませ、高域の歪みは控えめに合成。', {}],
+      ['中域リード', '低域は原音。中域は非対称の帰還クリップで歪ませ、歪みで生じる低い成分を抑えてから合成。', {}],
       ['全帯域ドライブ', '低域はシリコン、中域は非対称、高域はLEDで歪ませて合成。', {}]
     ]]
   };
@@ -64,7 +64,7 @@ const FactorySounds = (() => {
     if (family !== 'multi') return single(family,variation);
     const settings = [
       [['clean',{bypass:true}],['od',{pair:'ge',rf:100000}],['dist',{pair:'red'}]],
-      [['clean',{bypass:true,mixDb:-5}],['od',{rf:330000,mixDb:4,pos:['si','si'],neg:['ge']}],['dist',{mixDb:-10,limit:true}]],
+      [['clean',{bypass:true,mixDb:-5}],['od',{rf:220000,pos:['si','si'],neg:['ge'],limit:true}],['dist',{mixDb:-10,limit:true}]],
       [['dist',{}],['dist',{pos:['ge','si'],neg:['si']}],['dist',{pair:'red'}]]
     ][index];
     const bands = settings.map(([family,values]) => ({
