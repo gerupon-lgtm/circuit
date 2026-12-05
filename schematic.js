@@ -132,6 +132,20 @@ const CircuitDrawing = (() => {
       line(668,520,668,548);line(651,548,685,548,'SYMBOL');line(651,554,685,554,'SYMBOL');line(668,554,668,576);line(658,576,678,576,'SYMBOL');
       txt(698,559,c+' '+cap(pedal.toneC),16);
     }
+    if(activePedal){
+      const series=pedal.levelSeries??0,pot=pedal.levelPot??100000,curve=pedal.levelCurve??'B';
+      const volume=component('RV',ohm(pot)+' '+curve,'OUT','Output level',curve==='A'?'10% at midpoint (approx.)':'Linear');
+      txt(68,608,'AFTER TONE / MIX',14);line(214,602,310,602);
+      if(series){
+        const id=component('R',ohm(series),'OUT','Output pad');
+        box(310,595,74,14);txt(302,582,id+' '+ohm(series),14);
+      }else line(310,602,384,602);
+      line(384,602,595,602);line(595,602,595,609);box(586,609,18,27);
+      line(595,636,595,645);line(584,645,606,645,'SYMBOL');line(589,649,601,649,'SYMBOL');
+      flow.path([[695,619],[630,619],[606,624]]);flow.path([[612,619],[606,624],[614,626]],'SYMBOL');
+      txt(705,623,'OUT',15);txt(624,596,volume+' '+ohm(pot)+' '+curve,14);
+      txt(840,623,'LEVEL '+number(pedal.level/10)+' / 10',14);
+    }
     // Keep a single circuit immediately visible. The routing sheet also records shared output controls.
     pages.push(...(multi?[flow,...bandPages]:[...bandPages,flow]));
     return {pages,parts,multi,width,height,version:core.VERSION};

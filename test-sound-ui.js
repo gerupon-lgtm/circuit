@@ -7,10 +7,56 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const page=await browser.newPage({viewport:{width:390,height:760},hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.setDefaultTimeout(45000);
   await page.route('https://circuit.test/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(__dirname+'/index.html')}));
+  await page.addInitScript(()=>{
+   window.probes=[];
+   const connect=AudioBufferSourceNode.prototype.connect;
+   AudioBufferSourceNode.prototype.connect=function(gain,...args){
+    window.probes.push({source:this,gain});return connect.call(this,gain,...args);
+   };
+  });
   await page.goto('https://circuit.test/');
   const ready=()=>page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('処理完了')&&!document.querySelector('#dockSample').disabled);
   const id=s=>page.locator('#'+s);
   await ready();
+  await id('pedalSample').selectOption('guitar-3');await ready();
+  await id('preset').selectOption('rat');await ready();
+  await id('viewBench').click();await page.locator('button[data-block=output]').click();
+  assert.match(await id('unityReadout').innerText(),/LEVEL は 0\.125/);
+  await id('levelCurve').selectOption('A');await id('levelSeries').selectOption('680000');
+  assert.match(await id('unityReadout').innerText(),/LEVEL は 4\.9/);
+  await id('useUnity').click();
+  const position=+(await id('buildLevel').inputValue());
+  assert(position>4.9&&position<5);
+  async function audible(button,index){
+   await id(button).click();await page.waitForTimeout(350);
+   return page.evaluate(index=>{
+    const {source,gain}=probes.slice(-3)[index];
+    const pcm=source.buffer.getChannelData(0);
+    return Math.sqrt(pcm.reduce((s,x)=>s+x*x,0)/pcm.length)*gain.gain.value;
+   },index);
+  }
+  const dry=await audible('outputDry',0),wet=await audible('outputWet',2);
+  assert(dry>0&&Math.abs(20*Math.log10(wet/dry))<.01);
+  await id('buildLevel').fill('10');await id('buildLevel').press('Tab');
+  const maxWet=await audible('outputWet',2),maxDry=await audible('outputDry',0);
+  assert(20*Math.log10(maxWet/maxDry)>19);
+  await id('outputStop').click();await id('blockDone').click();
+  await id('openDiagram').click();await id('partsDetails').locator('summary').click();
+  assert.match(await id('partsRows').innerText(),/680 kOhm/);
+  assert.match(await id('partsRows').innerText(),/100 kOhm A/);
+  await page.keyboard.press('Escape');
+  await id('viewPedal').click();assert(await id('pedalMatch').isChecked());
+  // Parts are still applied, and PLAY still matches at full LEVEL.
+  await id('pedalPlay').click();await page.waitForTimeout(330);
+  if(await id('pedalStomp').getAttribute('aria-pressed')==='true')await id('pedalStomp').click();
+  const readLevel=async i=>page.evaluate(i=>{
+   const {source,gain}=probes.slice(-3)[i],v=source.buffer.getChannelData(0);
+   return Math.sqrt(v.reduce((s,x)=>s+x*x,0)/v.length)*gain.gain.value;
+  },i);
+  await page.waitForTimeout(300);const matchedDry=await readLevel(0);
+  await id('pedalStomp').click();await page.waitForTimeout(300);
+  assert(Math.abs(20*Math.log10(await readLevel(2)/matchedDry))<.02);
+  await id('pedalStop').click();
   await id('dockSample').click();await page.locator('[data-sample-group="signal"]').click();await page.locator('[data-sample="sine"]').click();await ready();
   await id('preset').selectOption('rat');await ready();
   assert.equal(await id('rf').inputValue(),'33000');

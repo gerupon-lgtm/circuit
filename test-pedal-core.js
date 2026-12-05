@@ -17,5 +17,32 @@ for(const [dry,wet] of [[silent,silent],[silent,active],[active,silent]]){
  assert.deepEqual(C.bypassMatch(dry,wet),{dryGain:1,wetGain:1,safe:1,matched:false});
 }
 console.log('PASS constant audition gains for loud, quiet and silent effects');
+const stage={level:50,levelCurve:'A',levelPot:100000,levelSeries:680000};
+const near=(a,b)=>assert(Math.abs(a-b)<1e-9, a+' vs '+b);
+near(C.outputGain(stage),.1/7.8);
+near(C.outputGain({...stage,levelCurve:'B'}),.5/7.8);
+for(const levelCurve of ['A','B'])for(const pos of [0.01,1,20,50,99,100]){
+ const p={...stage,levelCurve};
+ near(C.unityPosition(p,C.outputGain(p,pos)*2,2),pos);
+}
+assert.equal(C.unityPosition(stage,0,2),null);
+assert.equal(C.unityPosition(stage,1,0),null);
+assert.equal(C.unityPosition(stage,1,2),null);
+// Run the same take at two input levels and compare RMS-normalized output shapes.
+(async()=>{
+ const fs=require('node:fs'),p=require('./sounds').create('rat',0);
+ const bytes=fs.readFileSync(__dirname+'/samples/guitar-2.wav');
+ const take=C.parseWav(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+ const strong=take.ch,soft=strong.map(a=>Float32Array.from(a,v=>v/4));
+ const base={enabled:true,drive:50,tone:50,level:100};
+ const render=(ch,pedal)=>C.processAudio(ch,{...p,pedal},undefined,undefined,take.rate);
+ const a=await render(strong,base),b=await render(soft,base),c=await render(strong,{...base,...stage});
+ const sa=C.stats(a.B),sb=C.stats(b.B);
+ assert(sa.rms/sb.rms<3.95);
+ assert(a.B[0].some((v,i)=>Math.abs(v/sa.rms-b.B[0][i]/sb.rms)>.1));
+ assert.deepEqual(c.pedalRaw.B,a.pedalRaw.B);
+ near(C.stats(c.B).rms/sa.rms,C.outputGain(stage));
+ console.log('PASS strong and soft inputs retain different distortion after volume matching');
+})().catch(e=>{console.error(e);process.exitCode=1;});
 const cfg={...C.DEFAULTS,...C.PRESETS.od,os:1,branches:{pos:[C.part()],neg:[C.part()]}};
 (async()=>{const input=C.demo('sine',440,.8,48000).ch.map(a=>a.slice(0,24000));const old=await C.processAudio(input,cfg),neutral=await C.processAudio(input,{...cfg,pedal:{enabled:true,drive:50,tone:100,level:100}});assert.deepEqual(neutral.A,old.A);assert.deepEqual(neutral.B,old.B);console.log('PASS neutral pots exact legacy output');const p={...cfg,pedal:{enabled:true,drive:80,tone:100,level:100}};const driven=await C.processAudio(input,p);assert(Math.abs(driven.effective.rf-22000*10**.6)<1e-8);assert(C.stats(driven.B).rms>C.stats(neutral.B).rms);console.log('PASS DRIVE resistance changes audio');const tone=await C.processAudio(input,{...p,pedal:{...p.pedal,tone:0}});assert(C.stats(tone.B).rms<C.stats(driven.B).rms);assert(C.pedalToneR(0)===100000&&C.pedalToneR(100)===0);console.log('PASS TONE RC');const level=await C.processAudio(input,{...p,pedal:{...p.pedal,level:25}});assert(Math.abs(C.stats(level.B).rms/C.stats(driven.B).rms-.25)<1e-8);assert.deepEqual(level.pedalRaw.B,driven.B);assert(C.pedalScale(level.pedalRaw.B,0)[0].every(x=>x===0));console.log('PASS LEVEL exact scaling, cached raw output');const s=C.demo('clav-long',165,.8,48000,1),t=C.demo('clav-long',165,.8,48000,1);assert.equal(s.ch[0].length,23*48000);assert.deepEqual(s.ch,t.ch);assert(s.notes.length>50&&s.notes.some(n=>n.frequency<100));assert(Math.abs(C.stats(s.ch).peak-.8)<1e-6);const a=C.demo('clav',165,.8,48000,1);assert.equal(a.ch[0].length,235200);console.log('PASS deterministic 23s phrase, original short retained');const bands=[0,1,2].map(()=>({...cfg,mixDb:0,delayMs:0,bypass:true}));const q={...p,bands,splitLo:250,splitHi:2000};const multi=await C.processAudio(input,q);assert(multi.B[0].every((x,i)=>Math.abs(x-input[0][i])<1e-6));console.log('PASS multiband all bypass with neutral tone/level');})().catch(e=>{console.error(e);process.exitCode=1});

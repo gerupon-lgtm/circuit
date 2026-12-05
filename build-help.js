@@ -60,6 +60,10 @@ const BuildHelp = (() => {
     preC: ['前段の容量 C', '歪み回路に入る音の周波数バランスを決めます。高域カットで容量を大きくすると、より低い周波数から抑えて歪み回路に渡します。'],
     postR: ['後段の抵抗 R', '歪ませた後のフィルターの境界を決めます。容量が同じなら抵抗を2倍にすると境界は半分になり、削る帯域が変わります。'],
     postC: ['後段の容量 C', '歪みで生じた倍音をどこまで残すか調整します。高域カットで容量を大きくすると、より低い周波数から高域を抑えます。'],
+    levelCurve: ['LEVELのカーブ','Bは半回転で出力50%、Aは半回転で約10%になる近似です。Aにすると音量の小さい側を細かく調整できます。'],
+    levelPot: ['LEVEL可変抵抗','直列抵抗と組み合わせて出力を分けます。同じ直列抵抗なら、可変抵抗を大きくすると最大出力が上がります。'],
+    levelSeries: ['手前の直列抵抗','歪み・TONEの後、LEVELの手前に入れる抵抗です。大きくすると歪みの形を保ったまま最大出力が下がり、同音量の位置が右へ移ります。'],
+    buildLevel: ['現在のLEVEL','0が無音、10が最大です。選んだ音源の平均音量がバイパスとそろう位置を表示し、その位置で試聴できます。'],
     pedalLink: ['ペダルつまみの適用', 'PLAYのDRIVE・TONE・LEVELを計算に含めます。オフにすると、BUILDで組んだ回路そのものの音と比較できます。'],
     pedalToneC: ['ペダルのTONE容量', 'PLAYのTONEは出力にかかる高域カットです。ツマミを下げた状態で容量を大きくすると、より低い周波数から高域が落ちます。'],
     pedalToneR: ['TONEの最大抵抗', 'TONEを絞ったときの抵抗値を決めます。大きくすると深く高域を削れるようになり、TONE最大ではこの回路を通りません。'],
@@ -167,7 +171,7 @@ const BuildHelp = (() => {
   function setup() {
     const bench = document.getElementById('benchGrid');
     const benchNote = document.getElementById('benchNote');
-    for (const node of [...bench.querySelectorAll('input[id], select[id], button[id]'), ...benchNote.querySelectorAll('input[id]')]) {
+    for (const node of [...bench.querySelectorAll('input[id], select[id], button[id]'), ...benchNote.querySelectorAll('input[id],select[id]')]) {
       const key = aliases[node.id] || node.id;
       if (topics[key] && !sharedFields.includes(node.id)) field(node,key);
     }
