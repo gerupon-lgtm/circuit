@@ -182,13 +182,14 @@ const HardwareSchematic = (() => {
    sections.push({
     tab:'TSトーン段',title:'TS-style active tone',
     notes:['VR_TONE pin 2 (W) goes to the series R_TONE_W and C_TONE_W branch.',
-           'VR_TONE pin 1 receives the low-pass signal; pin 3 goes to U1B inverting input.'],
+           'VR_TONE pin 1 receives the low-pass signal; pin 3 goes to U1B inverting input.',
+           'Use a reverse-audio (C) taper. At mid travel, pin 1 to wiper is about 18 kOhm.'],
     rows:[
      ['R_TONE_IN','1 kOhm','r','AMP_OUT','TONE_LP'],
      ['C_TONE_IN','220 nF film','cap','TONE_LP','VREF'],
      ['U1B',dualAmp,'ampB','TONE_LP','AMP_B_OUT','TONE_FB'],
      ['R_TONE_FB','1 kOhm','r','TONE_FB','AMP_B_OUT'],
-     ['VR_TONE','20 kOhm B / TONE','pot','TONE_LP','TONE_FB','TONE_W'],
+     ['VR_TONE','20 kOhm C / TONE','pot','TONE_LP','TONE_FB','TONE_W'],
      ['R_TONE_W','220 Ohm','r','TONE_W','TONE_CAP'],
      ['C_TONE_W','220 nF film','cap','TONE_CAP','VREF'],
     ],

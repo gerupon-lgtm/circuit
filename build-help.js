@@ -99,7 +99,7 @@ const BuildHelp = (() => {
     reset: ['初期値に戻す', '回路の設定を初期値に戻します。作った条件を記録したい場合は、先に設定・検証JSONを保存できます。']
   };
   const aliases = {
-    tsTone:'tsFilter',tsCap:'tsFilter',wahAttack:'wahDetector',wahRelease:'wahDetector',wahHold:'wahDetector',wahCap:'wahFilter',wahMix:'wahFilter',
+    tsTone:'tsFilter',tsTaper:'tsFilter',tsCap:'tsFilter',wahAttack:'wahDetector',wahRelease:'wahDetector',wahHold:'wahDetector',wahCap:'wahFilter',wahMix:'wahFilter',
     ratR2:'ratFeedback', ratC2:'ratFeedback', ratFilterR:'ratFilter', ratFilterC:'ratFilter', routing:'route', topology:'layout', opamp:'amp', r:'resistor',
     preTone:'pre', postTone:'post', saveA:'save', saveB:'save'
   };

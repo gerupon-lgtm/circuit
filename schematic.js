@@ -84,11 +84,12 @@ const CircuitDrawing = (() => {
       path([[684,357],[850,357],[850,265]]);dot(850,265);
       path([[460,245],[460,405],[478,405]]);
       path([[530,357],[530,383],[596,383],[596,405],[522,405]]);dot(530,357);
-      const tone=component('RV','20 kOhm',scope,'TS TONE',number(p.tsTone)+'%');
+      const taper=p.tsTaper??'B',value='20 kOhm '+taper;
+      const tone=component('RV',value,scope,'TS TONE',number(p.tsTone)+'% rotation');
       box(485,399,30,12);line(478,405,485,405);line(515,405,522,405);
       path([[500,441],[500,414],[495,421]],'SYMBOL');
       line(500,414,505,421,'SYMBOL');
-      txt(520,438,tone+' 20 kOhm',14);txt(520,456,'TONE '+number(p.tsTone)+'%',13);
+      txt(520,438,tone+' '+value,14);txt(520,456,'TONE '+number(p.tsTone)+'%',13);
       line(500,441,500,458);element(500,480,'R',ohm(220),'Tone wiper',true);
       line(500,502,500,519);element(500,541,'C',cap(220),'Tone wiper',true);ground(500,563);
       txt(30,633,'Ideal second op-amp section; output limited by the modeled rail headroom.',15);

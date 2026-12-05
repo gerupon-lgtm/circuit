@@ -1,9 +1,10 @@
-/* Diode Circuit Lab v0.17.4 | independent offline DSP */
+/* Diode Circuit Lab v0.17.5 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.17.4', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.17.5', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validate(p){validateTone(p);validateFeedback(p);
+ if(p.topology==='ts9'&&!['B','C'].includes(p.tsTaper??'B'))throw Error('TS TONEのカーブが不正です');
  const ranges=p.topology==='ts9'?[['tsTone',0,100],['tsCap',1,1000],['rf',51000,551000]]:
   p.topology==='wah'?[['wahAttack',100,100000],['wahRelease',1000,100000],['wahCap',1,47],['wahMix',0,100],['wahHold',.1,100],['rf',4700,104700]]:[];
  for(const [key,lo,hi] of ranges)if(!Number.isFinite(p[key])||p[key]<lo||p[key]>hi)throw Error(key+' の範囲: '+lo+'〜'+hi);
@@ -52,7 +53,7 @@ const DIODES={si:{name:'1N4148 (Si)',vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,
 const OPAMPS={'4558':{name:'NJM4558',gbw:3,slew:1,a0db:100,min:4,max:18,source:'https://www.nisshinbo-microdevices.co.jp/ja/products/operational-amplifier/spec/?product=njm4558',note:'メーカー製品仕様の標準値'},tl072:{name:'TL072 (TI)',gbw:3,slew:13,a0db:100,min:3.5,max:15,source:'https://www.ti.com/product/TL072',note:'GBW/SRは製品ページ標準値。A0=100 dBは試作仮定'},ne5532:{name:'NE5532 (TI)',gbw:10,slew:9,a0db:100,min:5,max:15,source:'https://www.ti.com/product/NE5532',note:'GBW/SRは製品詳細欄の標準値（同ページ概要の12 MHz/5 V/µsとは異なる）。A0=100 dBは100 V/mVに対応。'}};
 OPAMPS.lm308={name:'LM308（近似）',gbw:1,slew:0.3,a0db:100,min:2,max:18,source:'https://www.analog.com/en/products/lm308.html',note:'試聴モデルの近似。GBW・SRは補償条件に依存、A0は仮定'};
 const PRESETS={passive:{topology:'passive',vfs:1,drive:12,r:4700},clean:{topology:'amp',vfs:.1,drive:0,rg:10000,rf:10000},od:{topology:'feedback',vfs:.1,drive:0,rg:4700,rf:22000},dist:{topology:'post',vfs:.1,drive:0,rg:4700,rf:220000,r:4700},fuzz:{topology:'post',vfs:.1,drive:0,rg:1000,rf:1000000,r:1000},
- ts9:{topology:'ts9',opamp:'4558',vfs:.3,drive:0,rg:4700,rf:151000,cgNF:47,cfPF:51,tsTone:50,tsCap:220},
+ ts9:{topology:'ts9',opamp:'4558',vfs:.3,drive:0,rg:4700,rf:151000,cgNF:47,cfPF:51,tsTone:92,tsCap:220,tsTaper:'C'},
  wah:{topology:'wah',opamp:'4558',vfs:.5,drive:0,rg:1000,rf:54700,cfPF:1000,wahAttack:1000,wahRelease:22000,wahCap:4.7,wahMix:55,wahHold:10},
  rat:{topology:'rat',opamp:'lm308',gbw:1,slew:0.3,a0db:100,vfs:.1,drive:0,os:4,rg:560,cgNF:4700,ratR2:47,ratC2:2200,rf:33000,cfPF:100,r:1000,ratFilterR:11000,ratFilterC:3.3},
  sat:{topology:'amp',vfs:.1,drive:0,rg:1000,rf:1000000}};
@@ -84,10 +85,16 @@ function ratStepper(p, post, rail, a0, rate) {
  }
  return {step,metrics:()=>({peakAmp,sat,slewCount,imax,pmax})};
 }
+function tsToneRatio(p){
+ const position=p.tsTone/100;
+ // Reverse audio taper with 90% of the track traversed at half rotation.
+ return p.tsTaper==='C'&&position>0&&position<1
+  ?1-Math.expm1(Math.log(81)*(1-position))/80:position;
+}
 // Ideal second op-amp stage. The 20k tone wiper splits its RC current between
 // the input node and the feedback node. Integrate both capacitors implicitly.
 function tsToneStage(p,rate){
- const t=p.tsTone/100, inputShare=1-t, feedbackShare=t;
+ const t=tsToneRatio(p), inputShare=1-t, feedbackShare=t;
  const series=220+20000*t*(1-t), z=1/(rate*220e-9), admittance=1/(series+z);
  const c=rate*p.tsCap*1e-9, denom=.001+c+inputShare*admittance;
  const rail=p.supply-p.headroom;
@@ -202,8 +209,10 @@ function pedalEffective(p){
   const travel=pedal.drive/50;
   q.rf=travel<=1?lo+(q.rf-lo)*travel:q.rf+(hi-q.rf)*(travel-1);
   if(!base.bands){
-   const key=wah?'wahMix':'tsTone',v=pedal.tone/50;
-   q[key]=v<=1?q[key]*v:q[key]+(100-q[key])*(v-1);
+   const key=wah?'wahMix':'tsTone';
+   const basePosition=wah||q.tsTaper==null?50:PRESETS.ts9.tsTone;
+   const position=pedal.tone;
+   q[key]=position<=basePosition?q[key]*(position/basePosition):q[key]+(100-q[key])*((position-basePosition)/(100-basePosition));
   }
  }else q.rf=Math.max(100,Math.min(1e7,q.rf*10**((pedal.drive-50)/50)));return q;};
  const q=adjust(base);if(base.bands)q.bands=base.bands.map(adjust);return q;
@@ -314,5 +323,5 @@ function bypassMatch(dry,wet){
  const safe=peak>.98?.98/peak:1;
  return {dryGain,wetGain,safe,matched};
 }
-const api={outputGain,unityPosition,bypassMatch,pedalEffective,pedalToneR,pedalScale,splitBands,validateBands,toneCutoff,rcFilter,part,stringModel,VERSION,DEFAULTS,FIG3,A25,DIODES,OPAMPS,PRESETS,powerInfo,circuit,validate,model,lut,stats,filters,processAudio,parseWav,wav,demo,analyze};if(typeof module!=='undefined')module.exports=api;else root.DiodeCore=api;
+const api={tsToneRatio,outputGain,unityPosition,bypassMatch,pedalEffective,pedalToneR,pedalScale,splitBands,validateBands,toneCutoff,rcFilter,part,stringModel,VERSION,DEFAULTS,FIG3,A25,DIODES,OPAMPS,PRESETS,powerInfo,circuit,validate,model,lut,stats,filters,processAudio,parseWav,wav,demo,analyze};if(typeof module!=='undefined')module.exports=api;else root.DiodeCore=api;
 })(globalThis);

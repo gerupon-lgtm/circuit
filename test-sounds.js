@@ -77,9 +77,17 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
  assert.equal(led,envelope(2,1));
  const base=sounds.create('ts9',0);
  const sine=f=>Float32Array.from({length:6400},(_,i)=>.0001*Math.sin(2*Math.PI*f*i/32000));
- const amplitude=async (f,tone)=>core.stats([(await core.processAudio([sine(f)],{...base,os:1,tsTone:tone},undefined,undefined,32000)).B[0].slice(2000)]).rms;
+ const amplitude=async (f,tone,taper=base.tsTaper)=>core.stats([(await core.processAudio([sine(f)],{...base,os:1,tsTone:tone,tsTaper:taper},undefined,undefined,32000)).B[0].slice(2000)]).rms;
  assert(await amplitude(720,50)>2*await amplitude(70,50));
  assert(await amplitude(4000,100)>2*await amplitude(4000,0));
+ // The selected taper affects the resistance split, with the same end stops.
+ assert.equal(core.tsToneRatio({...base,tsTone:50,tsTaper:'B'}),.5);
+ assert.equal(core.tsToneRatio({...base,tsTone:50,tsTaper:'C'}),.9);
+ assert.equal(core.tsToneRatio({...base,tsTone:0}),0);
+ assert.equal(core.tsToneRatio({...base,tsTone:100}),1);
+ assert(await amplitude(3600,base.tsTone)>1.7*await amplitude(3600,50,'B'));
+ const withTone=position=>core.pedalEffective({...base,pedal:{enabled:true,drive:50,tone:position,level:100}});
+ for(const position of [0,50,base.tsTone,100])assert.equal(withTone(position).tsTone,position);
  const rat=sounds.create('rat',0);
  const edited={...rat,rf:40000,pedal:{enabled:true,drive:50,tone:50,level:100}};
  assert(draw.create(core,edited).parts.some(p=>p.value==='40 kOhm'));
