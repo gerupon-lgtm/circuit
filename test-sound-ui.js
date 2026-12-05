@@ -14,6 +14,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await id('dockSample').click();await page.locator('[data-sample="sine"]').click();await ready();
   await id('preset').selectOption('rat');await ready();
   assert.equal(await id('rf').inputValue(),'33000');
+  await id('potTone').fill('80');await id('potTone').dispatchEvent('change');await ready();
+  await id('pedalReset').click();await ready();assert.equal(await id('potTone').inputValue(),'50');
   await id('openDiagram').click();await id('partsDetails').locator('summary').click();
   assert.match(await id('partsRows').innerText(),/33 kOhm/);
   for(const [button,magic] of [['exportPdf','%PDF'],['exportDxf','SECTION']]){
