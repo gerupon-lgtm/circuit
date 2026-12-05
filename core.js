@@ -1,6 +1,6 @@
-/* Diode Circuit Lab v0.18.1 | independent offline DSP */
+/* Diode Circuit Lab v0.18.2 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.18.1', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.18.2', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validate(p){validateTone(p);validateFeedback(p);
@@ -202,17 +202,41 @@ function sdToneStage(p,rate){
   return output;
  };
 }
+function x100Speaker(rate){
+ const low=rcStage(250,rate),mid=rcStage(500,rate),upperMid=rcStage(1600,rate);
+ const highPass=rcStage(100,rate,true),lowPass=rcStage(3300,rate);
+ return input=>{
+  const bass=low(input),lowMid=mid(input)-bass,highMid=upperMid(input)-bass-lowMid;
+  return lowPass(highPass(input-.45*bass+.65*lowMid-.55*highMid));
+ };
+}
+// Fixed, close-miked closed-back voicing. Use independent filter state per
+// channel and keep the original length and level controls for WAV exports.
+async function cabinetAudio(ch,rate,yieldFn){
+ const output=[];
+ for(const input of ch){
+  const cone=rcStage(3800,rate),rolloff=rcStage(4800,rate),highPass=rcStage(85,rate,true);
+  const lowMid=rcStage(430,rate),highMid=rcStage(185,rate,true);
+  const samples=new Float32Array(input.length);
+  for(let start=0;start<input.length;start+=32768){
+   const end=Math.min(start+32768,input.length);
+   for(let i=start;i<end;i++){
+    const x=highPass(input[i]);
+    samples[i]=rolloff(cone(x+.6*highMid(lowMid(x))));
+   }
+   await yieldFn();
+  }
+  output.push(samples);
+ }
+ return output;
+}
 // A behavioral approximation of the mono amplifier section. Peak detection
 // precedes the distortion, so identical samples can clip differently as the
 // compressor recovers. Both diode models share the same compressor and EQ.
 function x100Stepper(p,clip,rate){
  const inputHighPass=rcStage(125,rate,true);
  const preLowPass=rcStage(2200,rate);
- const cabLow=rcStage(250,rate);
- const cabMid=rcStage(500,rate);
- const cabUpperMid=rcStage(1600,rate);
- const cabLowPass=rcStage(3300,rate);
- const cabHighPass=rcStage(100,rate,true);
+ const speaker=p.skipInternalCabinet?null:x100Speaker(rate);
  const attack=-Math.expm1(-1000/(rate*p.xAttack));
  const release=-Math.expm1(-1000/(rate*p.xRelease));
  let envelope=0;
@@ -222,9 +246,7 @@ function x100Stepper(p,clip,rate){
    envelope+=(peak-envelope)*(peak>envelope?attack:release);
    const gain=1/Math.sqrt(Math.max(1,envelope/p.xThreshold));
    const distorted=clip.step(preLowPass(x*gain));
-   const bass=cabLow(distorted),lowMid=cabMid(distorted)-bass;
-   const upperMid=cabUpperMid(distorted)-bass-lowMid;
-   return cabLowPass(cabHighPass(distorted-.45*bass+.65*lowMid-.55*upperMid));
+   return speaker?speaker(distorted):distorted;
   },
   metrics:clip.metrics
  };
@@ -316,6 +338,20 @@ function unityPosition(pedal,dryRms,wetRms){
 }
 function pedalScale(ch,level){return level===100?ch:ch.map(a=>Float32Array.from(a,x=>x*level/100));}
 async function processAudio(ch,p,progress=()=>{},yieldFn=()=>Promise.resolve(),rate=48000){
+ const {cabinet,...withoutCabinet}=p;
+ if(cabinet){
+  const skipCabinet=band=>band.topology==='x100'?{...band,skipInternalCabinet:true}:band;
+  const settings=withoutCabinet.bands?{...withoutCabinet,bands:withoutCabinet.bands.map(skipCabinet)}:skipCabinet(withoutCabinet);
+  const result=await processAudio(ch,settings,v=>progress(v*.95),yieldFn,rate);
+  const raw=result.pedalRaw??result;
+  const A=await cabinetAudio(raw.A,rate,yieldFn);
+  const B=await cabinetAudio(raw.B,rate,yieldFn);
+  const dry=await cabinetAudio(result.dry??ch,rate,yieldFn);
+  progress(1);
+  if(!result.pedalRaw)return {...result,params:p,A,B,dry};
+  const level=100*outputGain(p.pedal);
+  return {...result,params:p,A:pedalScale(A,level),B:pedalScale(B,level),dry,pedalRaw:{A,B}};
+ }
  const {inputGainDb=0,...circuitParams}=p;
  if(!Number.isFinite(inputGainDb)||inputGainDb < -36||inputGainDb > 24)throw Error('入力ゲインの範囲: −36〜+24 dB');
  if(inputGainDb!==0){

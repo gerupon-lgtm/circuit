@@ -1,5 +1,6 @@
 (()=>{'use strict';const C=DiodeCore,$=id=>document.getElementById(id),keys=['r','vfs','drive','os','rg','rf','supply','headroom','gbw','slew','a0db','preR','preC','postR','postC','cfPF','cgNF'], selectors=['topology','diode','opamp','preset','supplyMode','preTone','postTone','tsTaper'],modes=['dry','A','B'],colors=['#aabac9','#f2ae73','#55d4c3'];let input=null,result=null,filename='demo-sine',demoKind='sine',busy=false,dirty=false,analysis=null,analysisState=null,mode='dry',ctx=null,voice=null,buffers=null,playing=false,startTime=0,startOffset=0,offset=0,raf=0,reference=null,branches={pos:[C.part()],neg:[C.part()]};
 let outputAudition=false;
+let cabinetEnabled=false;
 let sampleTicket=0,lastSampleGroup='guitar';
 const sampleMenu=new Map();
 const recordings=new Map(JSON.parse($('recordedSamples').textContent).map(clip=>[clip.id,clip]));
@@ -104,7 +105,7 @@ async function run(opts){
  }
  try{
   await yieldRender();
-  const ref=reference?{...reference}:null;
+  const ref=reference?{...reference,cabinet:p.cabinet}:null;
   let percent=-1;
   function update(v){
    $('progress').value=v;
@@ -282,7 +283,7 @@ function listenFactors(){
  }
  let st=result.stats,m=!pedalView&&$('match').checked&&st.every(s=>s.rms>1e-12),target=Math.min(...st.map(s=>s.rms)),f=st.map(s=>m?target/s.rms:1),basis=m?st:result.playRawStats.map((s,i)=>({peak:s.peak*result.playLevel[i]/100})),peak=Math.max(...basis.map((s,i)=>s.peak*f[i])),safe=peak>.98?.98/peak:1;return {f:f.map(x=>x*safe),safe,matched:m};}
 function renderMetrics(){let st=result.stats,lf=listenFactors();$('metrics').innerHTML=`<tr><td>Peak (dBFS)</td>${st.map(s=>`<td>${dbstr(db(s.peak))}</td>`).join('')}</tr><tr><td>RMS (dBFS)</td>${st.map(s=>`<td>${dbstr(db(s.rms))}</td>`).join('')}</tr><tr><td>試聴補正 (dB)</td>${lf.f.map(s=>`<td>${dbstr(db(s))}</td>`).join('')}</tr>`;$('listenStatus').textContent=(outputAudition?'出力段の試聴・RMS補正なし':$('match').checked&&!lf.matched?'無音のためRMS補正なし':lf.matched?'RMS一致（試聴のみ）':'RMS補正なし')+(lf.safe<1?' / 安全減衰 '+dbstr(db(lf.safe))+' dB':'');}
-function updateAll(){renderFit(result.params);renderCircuit(result.params);renderMetrics();renderCurrent();if(!pedalView){renderTransfer();renderIV();renderAnalysis();}renderClock();renderOverview();}
+function updateAll(){syncDryLabel(result.params.cabinet);renderFit(result.params);renderCircuit(result.params);renderMetrics();renderCurrent();if(!pedalView){renderTransfer();renderIV();renderAnalysis();}renderClock();renderOverview();}
 function renderCurrent(){if(result.bandMetrics){$('current').textContent=result.bandMetrics.map((b,i)=>bandNames[i]+' B RMS '+dbstr(db(b.B.rms))+' dBFS（合成前）'+(b.params.bypass?' / バイパス':' / 最大電流 '+fmt(b.imax*1000,4)+' mA')+(b.params.mute?' / ミュート':'')).join(' | ');return;}const r=result,i=r.imax,p=r.params,ds=[...p.branches.pos,...p.branches.neg].map(d=>C.DIODES[d.type]),parts=[`Bの推定最大ダイオード正味電流：${(i*1000).toFixed(4)} mA`,`A：${(r.hardImax*1000).toFixed(4)} mA`,`Bの推定最大瞬時電力：${(r.pmax*1000).toFixed(4)} mW`];if(p.topology!=='amp'&&ds.length&&ds.some(d=>i<d.points[0][0]))parts.push('一部素子の読取最小電流未満（外挿域・正味電流による参考判定）');if(p.topology!=='amp'&&ds.some(d=>i>d.points.at(-1)[0]))parts.push('一部素子の読取上限を超過（参考）');if(r.ampB){parts.push(`B オペアンプ出力最大 ${fmt(r.ampB.peakAmp,3)} V / 飽和 ${r.ampB.sat} / SR制限 ${r.ampB.slewCount} 内部サンプル`);if(r.ampB.imax>.01)parts.push('出力電流制限未実装・実機成立性に注意');}$('current').textContent=parts.join(' / ');}
 function selectMode(m,rawOutput=false){outputAudition=rawOutput;mode=m;pedalRefresh();document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));applyGains();}document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));
 function playbackLevels(){
@@ -402,7 +403,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 function captureEditor(){const p=params();return {...p,driveMode:$('bandDriveMode').value,mixDb:Number($('bandMix').value),delayMs:Number($('bandDelay').value),bypass:$('bandBypass').checked,mute:$('bandMute').checked,invert:$('bandInvert').checked,limit:$('bandLimit').checked};}
 function loadEditor(p){applyValues(p);branches=clone(p.branches);$('diode').value='';$('preset').value='';renderBranches();$('bandDriveMode').value=p.driveMode??'scaled';$('bandMix').value=p.mixDb??0;$('bandDelay').value=p.delayMs??0;for(const [id,k] of [['bandBypass','bypass'],['bandMute','mute'],['bandInvert','invert'],['bandLimit','limit']])$(id).checked=!!p[k];}
 function makeBands(p){return [0,1,2].map((i)=>({...clone(p),...C.PRESETS[['clean','od','dist'][i]],...C.OPAMPS[['tl072','4558','4558'][i]],opamp:['tl072','4558','4558'][i],branches:{pos:[C.part(['si','ge','red'][i])],neg:[C.part(['si','ge','red'][i])]},mixDb:0,delayMs:0,bypass:i===0,mute:false,invert:false,limit:false,cfPF:0,cgNF:0}));}
-function projectParams(){const p={...params(),inputGainDb:$('inputGain').valueAsNumber},pedal=pedalSettings();if($('routing').value!=='multi')return pedal.enabled?{...p,pedal}:p;bandConfigs[activeBand]=captureEditor();const q={...p,bands:clone(bandConfigs),splitLo:Number($('splitLo').value),splitHi:Number($('splitHi').value),analysisBand:activeBand};C.validateBands(q,input?.rate??48000);return pedal.enabled?{...q,pedal}:q;}
+function projectParams(){const p={...params(),inputGainDb:$('inputGain').valueAsNumber,cabinet:cabinetEnabled},pedal=pedalSettings();if($('routing').value!=='multi')return pedal.enabled?{...p,pedal}:p;bandConfigs[activeBand]=captureEditor();const q={...p,bands:clone(bandConfigs),splitLo:Number($('splitLo').value),splitHi:Number($('splitHi').value),analysisBand:activeBand};C.validateBands(q,input?.rate??48000);return pedal.enabled?{...q,pedal}:q;}
 function renderRouting(){syncPlaySupply();const multi=$('routing').value==='multi';$('multiFields').hidden=!multi;
  $('bandSelect').closest('label').hidden=!multi;
  for(const id of ['routing','bandSelect','splitLo','splitHi','bandDriveMode','bandMix','bandDelay','bandBypass','bandMute','bandInvert','bandLimit'])$(id).disabled=busy;$('bandEditorTitle').textContent=multi?bandNames[activeBand]+'の回路を編集中':'単一回路';$('bandSelect').value=String(activeBand);$('analysisScope').textContent=!multi&&$('topology').value==='wah'?'ワウの動きは波形とスペクトルで比較します。I–V曲線は検出用ダイオードの特性です。':multi?'波形・FFT・倍音は3帯域合成音。静的入出力曲線は非表示。I–V曲線とメーカー値は編集対象の'+bandNames[activeBand]+'単独（DC条件、RC・分割・合成除外）。':'波形・FFT・倍音は回路全体。静的特性は前後段RCを除くDC条件。';}
@@ -527,7 +528,7 @@ function bandCard(p,band,range,multi,pedal){
   clip.append(title,block('resistor','直列抵抗 R',ohms(p.r)));diodeBlocks(clip);card.append(clip);
  }
  if(p.topology==='sd1')card.append(block('sdTone','SDトーン',fmt(actual.sdTone,0)+'%'));
- if(p.topology==='x100'){
+ if(p.topology==='x100'&&!cabinetEnabled){
   const cab=document.createElement('div');
   cab.className='map-network';cab.textContent='スピーカー特性フィルター（固定近似）';
   card.append(cab);
@@ -558,9 +559,22 @@ function renderOverview(){
   $('overviewOutput').textContent=pedal.enabled?'TONE '+(pedal.tone/10).toFixed(1)+(toneR?' · '+fmt(C.toneCutoff(toneR,pedal.toneC),0)+' Hz':' · バイパス')+' / LEVEL '+levelText(pedal.level):'ペダルつまみ未適用';
   if(!multi && ['ts9','wah','sd1'].includes(current.topology) && pedal.enabled)$('overviewOutput').textContent='専用'+(current.topology==='wah'?'MIX':'TONE')+' / LEVEL '+levelText(pedal.level);
   if(!multi && current.topology==='rat' && pedal.enabled)$('overviewOutput').textContent='RAT FILTER · '+fmt(C.toneCutoff(1500+C.pedalEffective({...current,pedal}).ratFilterR,current.ratFilterC),0)+' Hz / LEVEL '+levelText(pedal.level);
+  if(cabinetEnabled)$('overviewOutput').textContent+=' / キャビ ON';
  }catch(e){$('overviewError').textContent=e.message;}
  $('blockError').textContent=$('overviewError').textContent;
  for(const button of $('buildOverview').querySelectorAll('[data-block]'))button.disabled=busy;
+}
+$('cabinetToggle').onclick=()=>{
+ cabinetEnabled=!cabinetEnabled;
+ $('cabinetToggle').setAttribute('aria-pressed',String(cabinetEnabled));
+ $('cabinetToggle').textContent=cabinetEnabled?'キャビ ON':'キャビ OFF';
+ renderOverview();
+ scheduleRender();
+};
+function syncDryLabel(enabled){
+ const label=enabled?'バイパス＋キャビ':'原音';
+ $('pedalStomp').setAttribute('aria-label',enabled?'エフェクト／バイパスを切替':'エフェクト／原音を切替');
+ for(const node of document.querySelectorAll('[data-mode="dry"],[data-dry-label]'))node.textContent=label;
 }
 function dockRefresh(){
  if(!$('dock'))return;
@@ -569,7 +583,7 @@ function dockRefresh(){
  $('stop').disabled=!input;$('play').disabled=!playing&&(!result||busy||dirty);$('run').disabled=busy||!input;
  $('pedalApply').disabled=busy||!input;$('dockSample').disabled=busy;
  for(const id of ['run','pedalApply'])$(id).classList.toggle('needs-update',dirty&&!busy);
- const status=$('status').textContent,state=busy?(status.startsWith('オフライン')?status.replace('オフライン処理中…','処理中'):'処理中'):status.startsWith('処理失敗')||status.startsWith('読込失敗')?status:dirty?(renderDue?'設定の反映待ち…':'設定変更・音更新が必要'):playing?'再生中 · '+(mode==='dry'?'原音':mode):result?'更新済み · '+(mode==='dry'?'原音':mode):'準備中';
+ const status=$('status').textContent,state=busy?(status.startsWith('オフライン')?status.replace('オフライン処理中…','処理中'):'処理中'):status.startsWith('処理失敗')||status.startsWith('読込失敗')?status:dirty?(renderDue?'設定の反映待ち…':'設定変更・音更新が必要'):playing?'再生中 · '+(mode==='dry'?(result?.params.cabinet?'バイパス＋キャビ':'原音'):mode):result?'更新済み · '+(mode==='dry'?(result?.params.cabinet?'バイパス＋キャビ':'原音'):mode):'準備中';
  $('dockState').textContent=state;$('dockState').title=status;$('dockState').classList.toggle('warn',dirty&&!busy);
 }
 function dockClock(){const stamp=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;$('dockClock').textContent=stamp(position())+' / '+stamp(duration());}

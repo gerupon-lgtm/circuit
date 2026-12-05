@@ -55,3 +55,35 @@ assert.equal(C.unityPosition(stage,1,2),null);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 const cfg={...C.DEFAULTS,...C.PRESETS.od,os:1,branches:{pos:[C.part()],neg:[C.part()]}};
 (async()=>{const input=C.demo('sine',440,.8,48000).ch.map(a=>a.slice(0,24000));const old=await C.processAudio(input,cfg),neutral=await C.processAudio(input,{...cfg,pedal:{enabled:true,drive:50,tone:100,level:100}});assert.deepEqual(neutral.A,old.A);assert.deepEqual(neutral.B,old.B);console.log('PASS neutral pots exact legacy output');const p={...cfg,pedal:{enabled:true,drive:80,tone:100,level:100}};const driven=await C.processAudio(input,p);assert(Math.abs(driven.effective.rf-22000*10**.6)<1e-8);assert(C.stats(driven.B).rms>C.stats(neutral.B).rms);console.log('PASS DRIVE resistance changes audio');const tone=await C.processAudio(input,{...p,pedal:{...p.pedal,tone:0}});assert(C.stats(tone.B).rms<C.stats(driven.B).rms);assert(C.pedalToneR(0)===100000&&C.pedalToneR(100)===0);console.log('PASS TONE RC');const level=await C.processAudio(input,{...p,pedal:{...p.pedal,level:25}});assert(Math.abs(C.stats(level.B).rms/C.stats(driven.B).rms-.25)<1e-8);assert.deepEqual(level.pedalRaw.B,driven.B);assert(C.pedalScale(level.pedalRaw.B,0)[0].every(x=>x===0));console.log('PASS LEVEL exact scaling, cached raw output');const s=C.demo('clav-long',165,.8,48000,1),t=C.demo('clav-long',165,.8,48000,1);assert.equal(s.ch[0].length,23*48000);assert.deepEqual(s.ch,t.ch);assert(s.notes.length>50&&s.notes.some(n=>n.frequency<100));assert(Math.abs(C.stats(s.ch).peak-.8)<1e-6);const a=C.demo('clav',165,.8,48000,1);assert.equal(a.ch[0].length,235200);console.log('PASS deterministic 23s phrase, original short retained');const bands=[0,1,2].map(()=>({...cfg,mixDb:0,delayMs:0,bypass:true}));const q={...p,bands,splitLo:250,splitHi:2000};const multi=await C.processAudio(input,q);assert(multi.B[0].every((x,i)=>Math.abs(x-input[0][i])<1e-6));console.log('PASS multiband all bypass with neutral tone/level');})().catch(e=>{console.error(e);process.exitCode=1});
+
+// The output cabinet is shared by A/B and bypass, with a fresh state for each
+// channel. On X100 it replaces the built-in filter and applies once after mix.
+(async()=>{
+ const sounds=require('./sounds'),rate=32000;
+ const sine=hz=>Float32Array.from({length:4096},(_,i)=>.12*Math.sin(2*Math.PI*hz*i/rate));
+ const input=[sine(220),new Float32Array(4096)];
+ const x100={...sounds.create('x100',0),os:1};
+ const render=(ch,params)=>C.processAudio(ch,params,undefined,undefined,rate);
+ const legacy=await render(input,x100);
+ const off=await render(input,{...x100,cabinet:false});
+ assert.deepEqual(off.B,legacy.B);
+ const on=await render(input,{...x100,cabinet:true});
+ assert.notDeepEqual(on.B,off.B);
+ assert(on.B[1].every(x=>x===0));
+ assert.equal(on.B[0].length,input[0].length);
+ const pad={...cfg,topology:'passive',drive:0,vfs:.1};
+ const unfiltered=await render(input,{...x100,skipInternalCabinet:true});
+ const filteredAfter=await render(unfiltered.B,{...pad,cabinet:true});
+ assert.deepEqual(on.B,filteredAfter.dry);
+ const highs=await render([sine(6000)],{...pad,cabinet:true});
+ assert(C.stats(highs.dry).rms<C.stats(on.dry).rms*.5);
+ const mix={...sounds.create('multi',0),bands:[0,1,2].map(()=>({...cfg,bypass:true,mixDb:0,delayMs:0})),cabinet:true};
+ const allBypassed=await render(input,mix);
+ assert.deepEqual(allBypassed.dry,on.dry);
+ assert(allBypassed.B[0].every((x,i)=>Math.abs(x-on.dry[0][i])<1e-7));
+ const pedal={enabled:true,drive:50,tone:100,level:25,outputBoostDb:6};
+ const level=await render(input,{...x100,cabinet:true,pedal});
+ assert.deepEqual(level.B,C.pedalScale(level.pedalRaw.B,100*C.outputGain(pedal)));
+ assert(C.stats(input).peak>.11);
+ console.log('PASS shared cabinet on bypass and A/B, X100 substitution, stereo, 3-band mix and output levels');
+})().catch(e=>{console.error(e);process.exitCode=1;});

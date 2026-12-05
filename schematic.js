@@ -158,7 +158,7 @@ const CircuitDrawing = (() => {
       txt(30,614,'Detector feedback sets gain and bandwidth. Filter and MIX are behavioral stages.',15);
       return page;
     }
-    function x100Sheet(p,scope){
+    function x100Sheet(p,scope,externalCabinet){
       const page=sheet(scope+'  /  X100 dynamics and filters'),{line,txt,box,path}=page;
       const stage=(x,y,title,detail)=>{
         box(x,y,320,88);txt(x+12,y+26,title,19);
@@ -170,7 +170,8 @@ const CircuitDrawing = (() => {
       line(375,159,440,159);line(760,159,825,159);
       path([[985,203],[985,285],[215,285],[215,360]]);
       stage(55,360,'AMP AND LED CLIP',['See circuit sheet']);
-      stage(440,360,'CABINET FILTER',['Response shaped at 250 / 500 / 1600 Hz','100 Hz high pass / 3.3 kHz low pass']);
+      if(externalCabinet)stage(440,360,'INTERNAL CABINET BYPASS',['Shared cabinet is on the routing sheet']);
+      else stage(440,360,'CABINET FILTER',['Response shaped at 250 / 500 / 1600 Hz','100 Hz high pass / 3.3 kHz low pass']);
       stage(825,360,'MONO OUTPUT',['To post RC / LEVEL']);
       line(375,404,440,404);line(760,404,825,404);
       txt(55,527,'Behavioral compressor and filter targets are initial model values.',17);
@@ -251,10 +252,11 @@ const CircuitDrawing = (() => {
         wire(860,871);element(893,280,'R',ohm(1500),'RAT FILTER');wire(915,931);
         element(953,280,'RV',ohm(p.ratFilterR),'RAT FILTER');wire(975,1010);dot(995,280);
         line(995,280,995,325);element(995,347,'C',cap(p.ratFilterC),'RAT FILTER',true);ground(995,369);
-      }else if(activeTone||x100){
+      }else if(activeTone||(x100&&!params.cabinet)){
         wire(860,873);box(873,265,110,32);txt(882,286,x100?'Cabinet filter':sd?'SD tone sheet':'TS tone sheet',13);wire(983,1010);
-        extraPages.push(x100?x100Sheet(p,scope):toneSheet(p,scope,chip));
       }else wire(860,1010);
+      if(x100)extraPages.push(x100Sheet(p,scope,params.cabinet));
+      else if(activeTone)extraPages.push(toneSheet(p,scope,chip));
       filter(1010,p.postTone,p.postR,p.postC,'Output RC');wire(1120,1171);txt(1136,265,'OUT');
       if(multi)txt(30,568,(p.mute?'MUTED':p.bypass?'BYPASS - dry band':'ACTIVE')+'   |   Mix '+number(p.mixDb)+' dB   |   Delay '+number(p.delayMs)+' ms   |   '+(p.invert?'Inverted':'Normal polarity')+(p.limit?'   |   Band limited':''),15);
       return page;
@@ -263,7 +265,7 @@ const CircuitDrawing = (() => {
     const flow=sheet('Signal routing'),{box,line,txt,path}=flow;
     const node=(x,y,w,top,bottom)=>{box(x,y,w,70);txt(x+12,y+28,top,19);if(bottom)txt(x+12,y+53,bottom,16);};
     node(472,74,256,'INPUT TRIM',number(params.inputGainDb??0)+' dB / before processing');
-    txt(760,105,'Also feeds dry bypass',14);
+    txt(760,105,params.cabinet?'Dry bypass also feeds the shared cabinet':'Also feeds dry bypass',14);
     if(multi)txt(630,184,'3-band crossover',14);
     const centers=multi?[220,600,980]:[600];
     centers.forEach((x,i)=>{
@@ -293,11 +295,21 @@ const CircuitDrawing = (() => {
       path([[550,531],[540,536],[550,541]],'SYMBOL');
       txt(548,507,volume+' '+ohm(pot)+' '+curve,14);
       txt(548,570,'LEVEL '+number(pedal.level/10)+' / 10',14);
-      box(760,508,230,56);
+      box(760,508,180,56);
       txt(774,532,'Output boost (digital)',15);
       txt(774,551,'+'+number(pedal.outputBoostDb??0)+' dB',14);
-      line(990,536,1120,536);txt(1065,520,'OUT',15);
-    }else node(472,402,256,multi?'SUM / OUTPUT':'OUTPUT','Unity level');
+      if(params.cabinet){
+        line(940,536,965,536);box(965,508,175,56);
+        txt(977,532,'Shared cabinet (digital)',15);txt(977,551,'Closed-back 4x12 style',13);
+        line(1140,536,1170,536);txt(1144,520,'OUT',13);
+      }else{line(940,536,1120,536);txt(1065,520,'OUT',15);}
+    }else{
+      node(472,402,256,multi?'SUM / OUTPUT':'OUTPUT','Unity level');
+      if(params.cabinet){
+        line(600,472,600,513);
+        node(472,513,256,'SHARED CABINET','Closed-back 4x12 style (digital)');
+      }
+    }
     // Keep a single circuit immediately visible. The routing sheet also records shared output controls.
     pages.push(...(multi?[flow,...bandPages]:[...bandPages,flow]),...extraPages);
     return {pages,parts,multi,width,height,version:core.VERSION};
