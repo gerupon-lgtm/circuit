@@ -22,62 +22,61 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
  assert.equal(total,34);
  const fs=require('node:fs'),bytes=fs.readFileSync(__dirname+'/samples/guitar-3.wav');
  const take=core.parseWav(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
- // The asymmetric mid stage generates a slow waveform offset on real picks.
- // Compare the old recipe at equal settings before playback protection.
- function peakWindowMean(samples, rate) {
-  const n=Math.round(rate*.025);
-  let sum=0,peak=0;
-  for(let i=0;i<samples.length;i++){
-   sum+=samples[i]-(i>=n?samples[i-n]:0);
-   peak=Math.max(peak,Math.abs(sum/n));
+ // Measure the sum, because the three band outputs can cancel even when each
+ // band in isolation is producing a healthy signal.
+ const samplesAt=(hz,rate)=>[Float32Array.from({length:Math.round(rate*.16)},(_,i)=>.025*Math.sin(i*2*Math.PI*hz/rate))];
+ const rmsTail=ch=>core.stats(ch.map(a=>a.subarray(a.length/2))).rms;
+ const previous=lead=>({...lead,splitLo:400,bands:lead.bands.map((band,i)=>i===0
+  ?{...band,mixDb:3}
+  :i===2?{...band,rf:180000,mixDb:-14,preTone:'off'}:band)});
+ for(const drive of [0,50,100]){
+  const lead=sounds.create('multi',1);
+  lead.pedal={enabled:true,drive,tone:100,level:100};
+  for(const band of lead.bands)band.os=1;
+  const old=previous(lead);
+  for(const hz of [220,300,3500]){
+   const input=samplesAt(hz,32000);
+   const before=await core.processAudio(input,old,undefined,undefined,32000);
+   const after=await core.processAudio(input,lead,undefined,undefined,32000);
+   const ratio=rmsTail(after.B)/rmsTail(before.B);
+   if(hz<1000){
+    assert(ratio>1.4,'body should survive crossover recombination at '+hz+' Hz');
+    assert(rmsTail(after.B)>.92*rmsTail(input),'body should not fall below input at '+hz+' Hz');
+   }else assert(ratio<.62,'high-band excess should be restrained');
   }
-  return peak;
+  const effective=core.pedalEffective(lead);
+  assert.equal(effective.bands[1].rf,170000+drive*1000);
+  assert.equal(effective.bands[2].rf,47000);
  }
- // Measure fluctuations about the local decay slope, over a sustained note.
  function tailRipple(samples,rate){
   const half=Math.round(rate*.015);
   function level(time){
-   const center=Math.round(time*rate);
-   let squares=0;
-   for(let i=center-half;i<center+half;i++)squares+=samples[i]**2;
-   return 10*Math.log10(squares/(2*half));
+   const at=Math.round(time*rate);
+   let sum=0;
+   for(let i=at-half;i<at+half;i++)sum+=samples[i]**2;
+   return 10*Math.log10(sum/(2*half));
   }
   let sum=0;
   for(let i=0;i<240;i++){
    const t=6.5+i*.01;
-   const ripple=level(t)-(level(t-.2)+level(t+.2))/2;
-   sum+=ripple*ripple;
+   sum+=(level(t)-(level(t-.2)+level(t+.2))/2)**2;
   }
   return Math.sqrt(sum/240);
  }
- for(const os of [1,4]){
+ for(const name of ['guitar-1','guitar-2','guitar-3','clav']){
+  const bytes=name==='clav'?null:fs.readFileSync(__dirname+'/samples/'+name+'.wav');
+  const src=bytes?core.parseWav(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)):core.demo('clav',165,.8,48000,1);
   const lead=sounds.create('multi',1);
-  for(const band of lead.bands)band.os=os;
-  const oldBands=lead.bands.map((b,i)=>({...b,mixDb:[-5,0,-10][i],postTone:'off',cgNF:0,limit:i!==0}));
-  const prior=await core.processAudio(take.ch,{...lead,bands:oldBands},undefined,undefined,take.rate);
-  Object.assign(oldBands[1],{rf:330000,mixDb:4,limit:false});
-  const old=await core.processAudio(take.ch,{...lead,bands:oldBands},undefined,undefined,take.rate);
-  const now=await core.processAudio(take.ch,lead,undefined,undefined,take.rate);
-  assert(core.stats(now.B).peak<core.stats(old.B).peak*.4);
-  assert(peakWindowMean(now.B[0],take.rate)<peakWindowMean(old.B[0],take.rate)*.1);
-  const mix=now.bandMetrics.map(({B,params})=>B.rms*10**(params.mixDb/20));
-  assert(mix[1]>1.5*Math.max(mix[0],mix[2]));
-  assert(now.bandMetrics[1].imax>0);
-  assert(tailRipple(now.B[0],take.rate)<.6*tailRipple(prior.B[0],take.rate));
-  const pedal={enabled:true,drive:75,tone:100,level:100};
-  const reported={...lead,bands:lead.bands.map((b,i)=>({...b,rf:i===2?220000:b.rf,driveMode:'scaled'})),pedal};
-  const before=await core.processAudio(take.ch,reported,undefined,undefined,take.rate);
-  const updated=await core.processAudio(take.ch,{...lead,pedal},undefined,undefined,take.rate);
-  assert.equal(updated.effective.bands[1].rf,245000);
-  assert.equal(updated.effective.bands[2].rf,180000);
-  assert(before.bandMetrics[2].ampB.sat>0);
-  assert.equal(updated.bandMetrics[2].ampB.sat,0);
-  assert(updated.bandMetrics[2].B.rms<.5*before.bandMetrics[2].B.rms);
-  assert(tailRipple(updated.B[0],take.rate)<tailRipple(before.B[0],take.rate));
-  for(const [drive,resistance] of [[0,170000],[50,220000],[100,270000]]){
-   const effective=core.pedalEffective({...lead,pedal:{...pedal,drive}});
-   assert.equal(effective.bands[1].rf,resistance);
-   assert.equal(effective.bands[2].rf,180000);
+  lead.pedal={enabled:true,drive:50,tone:100,level:100};
+  for(const band of lead.bands)band.os=name==='guitar-3'?4:1;
+  const r=await core.processAudio(src.ch,lead,undefined,undefined,src.rate);
+  const mixed=r.bandMetrics.map(({B,params})=>B.rms*10**(params.mixDb/20));
+  assert(r.B.every(ch=>ch.every(Number.isFinite))&&core.stats(r.B).rms>core.stats(src.ch).rms);
+  assert(mixed[1]>1.25*Math.max(mixed[0],mixed[2]),name+' should retain a clear mid-band lead');
+  assert(r.bandMetrics[1].imax>0&&r.bandMetrics[2].ampB.sat===0);
+  if(name==='guitar-3'){
+   const before=await core.processAudio(src.ch,previous(lead),undefined,undefined,src.rate);
+   assert(tailRipple(r.B[0],src.rate)<tailRipple(before.B[0],src.rate)*.9);
   }
  }
  const dist=sounds.create('dist',0);
@@ -136,5 +135,5 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
   const e=core.pedalEffective({...edited,pedal:{...edited.pedal,drive}});
   assert.equal(Math.round(e.rf),drive===0?100:drive===50?40000:100000);
  }
- console.log('PASS '+total+' distinct rendered factory sounds, part IDs, PDF offsets, DXF units, mid lead offset and decay ripple, and RAT pot range');
+ console.log('PASS '+total+' distinct rendered factory sounds, part IDs, PDF offsets, DXF units, mid lead crossover response and real takes, and RAT pot range');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -322,9 +322,9 @@ const HardwareSchematic = (() => {
  function midLeadPages(){
   const pages=multiPages().slice(0,4);
   const [input,,drive,mix]=pages;
-  input.title='Input and 400 Hz / 1.6 kHz split';
-  input.notes[1]='Nominal frequencies: 400 Hz and 1592 Hz. Use 1% resistors and film capacitors.';
-  input.rows.find(row=>row[0]==='R_LOW')[1]='3.98 kOhm 1%';
+  input.title='Input and 500 Hz / 1.6 kHz split';
+  input.notes[1]='Nominal frequencies: 504 Hz and 1592 Hz. Use 1% resistors and film capacitors.';
+  input.rows.find(row=>row[0]==='R_LOW')[1]='3.16 kOhm 1%';
   input.rows.find(row=>row[0]==='R_UP')[1]='10 kOhm 1%';
   drive.tab='中域の歪み・DRIVE';
   drive.title='Mid overdrive and DRIVE';
@@ -338,13 +338,16 @@ const HardwareSchematic = (() => {
    ['D_MC','1N60','diode','MID_INV','MID_WET']);
   const high={
    tab:'高域の歪み',title:'High distortion with fixed gain',
-   notes:['High-band gain is set by R_HF and R_HG. DRIVE controls the mid band.'],
+   notes:['R_HI_LP and C_HI_LP round off high harmonics before clipping.',
+          'High-band gain is fixed. DRIVE controls the mid band.'],
    rows:drive.rows.splice(drive.rows.findIndex(row=>row[0]==='U4B')),
   };
   const feedback=drive.rows.find(row=>row[0]==='R_MF');
   feedback[1]='170 kOhm';feedback[4]='MID_DRIVE';
   drive.rows.push(['VR_M','100 kOhm B / DRIVE','pot','MID_DRIVE','MID_WET','MID_WET']);
-  high.rows.find(row=>row[0]==='R_HF')[1]='180 kOhm';
+  high.rows.find(row=>row[0]==='U4B')[3]='HIGH_PRE';
+  high.rows.unshift(['R_HI_LP','10 kOhm 1%','r','HIGH','HIGH_PRE'],
+                    ['C_HI_LP','3.9 nF film','cap','HIGH_PRE','VREF']);
 
   const filters={
    tab:'クリップ後のRC',title:'Post-clip RC filters',
@@ -360,15 +363,15 @@ const HardwareSchematic = (() => {
     ['U6B',dualAmp,'ampB','HIGH_HP','HIGH_MIX','HIGH_MIX'],
    ],
   };
-  mix.notes=['The summing resistors set the nominal mix: LOW +3 dB, MID -10 dB, HIGH -14 dB.',
+  mix.notes=['The summing resistors set the nominal mix: LOW +5 dB, MID -10 dB, HIGH -12 dB.',
              'The output amplifier clips if the sum exceeds its available headroom.'];
   mix.rows.splice(0,8,
    ['R_SL','47.5 kOhm 1%','r','LP_LO','SUM_PLUS'],
-   ['R_SM','210 kOhm 1%','r','MID_MIX','SUM_PLUS'],
-   ['R_SH','332 kOhm 1%','r','HIGH_MIX','SUM_PLUS'],
+   ['R_SM','267 kOhm 1%','r','MID_MIX','SUM_PLUS'],
+   ['R_SH','340 kOhm 1%','r','HIGH_MIX','SUM_PLUS'],
    ['U5B',dualAmp,'ampB','SUM_PLUS','SUM_OUT','SUM_MINUS'],
    ['R_SG','100 kOhm 1%','r','SUM_MINUS','VREF'],
-   ['R_SF','93.1 kOhm 1%','r','SUM_MINUS','SUM_OUT']);
+   ['R_SF','135 kOhm 1%','r','SUM_MINUS','SUM_OUT']);
   pages.splice(3,0,high,filters);
   return [...pages,...powerPages(['U1','U2','U3','U4','U5','U6'],true),caseWiring];
  }

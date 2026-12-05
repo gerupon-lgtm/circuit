@@ -264,7 +264,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await id('mapDrive').innerText(),'中域のみ');
   await setRange('potDrive',75);
   await id('bandSelect').selectOption('2');
-  assert.equal(await id('rf').inputValue(),'180000');
+  assert.equal(await id('rf').inputValue(),'47000');
   assert.equal(await id('bandDriveMode').inputValue(),'fixed');
   await id('bandSelect').selectOption('1');
   assert.equal(await id('bandMix').inputValue(),'-10');

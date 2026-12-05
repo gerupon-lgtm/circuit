@@ -71,13 +71,13 @@ const FactorySounds = (() => {
     if (family !== 'multi') return single(family,variation);
     const settings = [
       [['clean',{bypass:true}],['od',{pair:'ge',rf:100000}],['dist',{pair:'red'}]],
-      [['clean',{bypass:true,mixDb:3,driveMode:'fixed'}],['od',{rf:220000,cgNF:1000,mixDb:-10,pos:['si','si'],neg:['ge'],postTone:'hp',postC:39,driveMode:'linear100k'}],['dist',{rf:180000,cgNF:1000,mixDb:-14,postTone:'hp',postC:10,driveMode:'fixed'}]],
+      [['clean',{bypass:true,mixDb:5,driveMode:'fixed'}],['od',{rf:220000,cgNF:1000,mixDb:-10,pos:['si','si'],neg:['ge'],postTone:'hp',postC:39,driveMode:'linear100k'}],['dist',{rf:47000,cgNF:1000,mixDb:-12,preTone:'lp',preC:3.9,postTone:'hp',postC:10,driveMode:'fixed'}]],
       [['dist',{}],['dist',{pos:['ge','si'],neg:['si']}],['dist',{pair:'red'}]]
     ][index];
     const bands = settings.map(([family,values]) => ({
       mixDb:0,delayMs:0,bypass:false,mute:false,invert:false,limit:false,...single(family,values)
     }));
-    return {bands,splitLo:index===1?400:250,splitHi:index===1?1600:2000};
+    return {bands,splitLo:index===1?500:250,splitHi:index===1?1600:2000};
   }
   return {families,create};
 })();

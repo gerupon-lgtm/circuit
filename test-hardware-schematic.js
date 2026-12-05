@@ -60,6 +60,9 @@ assert.equal(lead.C_M_HP,'1 = MID_WET / 2 = MID_HP');
 assert.equal(lead.R_M_HP,'1 = MID_HP / 2 = VREF');
 assert.equal(lead.C_H_HP,'1 = HIGH_WET / 2 = HIGH_HP');
 assert.equal(lead.R_H_HP,'1 = HIGH_HP / 2 = VREF');
+assert.equal(lead.R_HI_LP,'1 = HIGH / 2 = HIGH_PRE');
+assert.equal(lead.C_HI_LP,'1 = HIGH_PRE / 2 = VREF');
+assert.match(lead.U4B,/HIGH_PRE/);
 assert.equal(lead.R_SM,'1 = MID_MIX / 2 = SUM_PLUS');
 assert.equal(lead.R_SH,'1 = HIGH_MIX / 2 = SUM_PLUS');
 const leadPreset=require('./sounds').create('multi',1);
@@ -78,4 +81,6 @@ for(const [i,resistance] of r.entries()){
 }
 assert.equal(value('C_M_HP'),leadPreset.bands[1].postC);
 assert.equal(value('C_H_HP'),leadPreset.bands[2].postC);
+assert.equal(1000*value('R_HI_LP'),leadPreset.bands[2].preR);
+assert.equal(value('C_HI_LP'),leadPreset.bands[2].preC);
 console.log('PASS '+Object.keys(documents).length+' DIY figures and exports, connected terminals, jack/bypass, op-amp supplies, diode polarity and crossover topology');
