@@ -4,7 +4,7 @@ const CircuitDrawing = (() => {
   const number=n=>String(Number(Number(n).toPrecision(6)));
   const ohm=n=>number(n>=1e6?n/1e6:n>=1000?n/1000:n)+(n>=1e6?' MOhm':n>=1000?' kOhm':' Ohm');
   const cap=n=>number(n>=1000?n/1000:n>=1?n:n*1000)+(n>=1000?' uF':n>=1?' nF':' pF');
-  const names={passive:'Passive clip',feedback:'Feedback clip',post:'Post clip',amp:'Non-inverting amp',rat:'RAT style',ts9:'TS-9 style',sd1:'SD-1 style',x100:'X100 style',xdrive:'X100-style LED drive',wah:'Auto wah'};
+  const names={passive:'Passive clip',feedback:'Feedback clip',post:'Post clip',amp:'Non-inverting amp',rat:'RAT style',ts9:'TS-9 style',sd1:'SD-1 style',x100:'X100 style',xdrive:'LED drive',wah:'Auto wah'};
   const diodeNames={si:'1N4148',ge:'1N60',red:'TLHR4400'};
   function sheet(title){
     const shapes=[];

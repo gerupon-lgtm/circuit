@@ -99,7 +99,7 @@ const HardwareSchematic = (() => {
   post:['後段クリップ','Post-amp distortion'],
   sd1:['SD-1風オーバードライブ','SD-1-style overdrive'],
   ts9:['TS-9風オーバードライブ','TS-style overdrive'],
-  xdrive:['X100風 LEDドライブ','X100-style LED drive'],
+  xdrive:['LEDドライブ','LED drive'],
   rat:['RAT風ディストーション','RAT-style distortion'],
   wah:['オートワウ','Auto wah'],
   multi:['3帯域ドライブ','Three-band drive'],
