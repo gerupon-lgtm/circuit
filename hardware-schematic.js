@@ -99,6 +99,7 @@ const HardwareSchematic = (() => {
   post:['後段クリップ','Post-amp distortion'],
   sd1:['SD-1風オーバードライブ','SD-1-style overdrive'],
   ts9:['TS-9風オーバードライブ','TS-style overdrive'],
+  xdrive:['X100風 LEDドライブ','X100-style LED drive'],
   rat:['RAT風ディストーション','RAT-style distortion'],
   wah:['オートワウ','Auto wah'],
   multi:['3帯域ドライブ','Three-band drive'],
@@ -218,6 +219,42 @@ const HardwareSchematic = (() => {
   }
   sections.push(outputSection('AMP_B_OUT'),...powerPages(['U1']),caseWiring);
   return sections;
+ }
+
+ function xDrivePages(){
+  return [
+   {tab:'入力フィルター',title:'Buffered input filters',
+    notes:['C_HP/R_HP: 125 Hz HP. U1A isolates it from R_LP/C_LP: 2.26 kHz LP.',
+           'VREF is the supply midpoint, about half of VCC.'],
+    rows:[
+     ['C_HP','2.7 nF film','cap','FX_IN','HP'],
+     ['R_HP','470 kOhm','r','HP','VREF'],
+     ['U1A',dualAmp,'ampA','HP','BUF_OUT','BUF_OUT'],
+     ['R_LP','15 kOhm','r','BUF_OUT','LP'],
+     ['C_LP','4.7 nF film','cap','LP','VREF'],
+    ]},
+   {tab:'増幅・DRIVE',title:'Drive and feedback',
+    notes:['DRIVE: tie pins 2 and 3. Total feedback is 118 kOhm at mid travel.',
+           'CG1 limits the gain at DC. U1B sees the filtered signal at pin 5.'],
+    rows:[
+     ['U1B',dualAmp,'ampB','LP','AMP_OUT','AMP_MINUS'],
+     ['RG1','4.7 kOhm','r','AMP_MINUS','GAIN_REF1'],
+     ['CG1','1 uF film','cap','GAIN_REF1','VREF'],
+     ['RF1','68 kOhm','r','AMP_MINUS','DRIVE_R'],
+     ['VR_DRIVE','100 kOhm B / DRIVE','pot','DRIVE_R','AMP_OUT','AMP_OUT'],
+    ]},
+   {tab:'LEDクリップ・LEVEL',title:'Ground-referenced LED clipper and level',
+    notes:['C_CLIP positive lead goes to U1B pin 7. The LEDs and LEVEL use GND.',
+           'Use through-hole red LEDs. Connect the cathodes in opposite directions.'],
+    rows:[
+     ['C_CLIP','10 uF / 16 V','cap+','AMP_OUT','CLIP_AC'],
+     ['R_CLIP','1 kOhm','r','CLIP_AC','CLIP'],
+     ['D_CLIPA','TLHR4400 red','led','CLIP','GND'],
+     ['D_CLIPB','TLHR4400 red','led','GND','CLIP'],
+     ['VR_LEVEL','100 kOhm B / LEVEL','pot','GND','CLIP','FX_OUT'],
+    ]},
+   ...powerPages(['U1']),caseWiring,
+  ];
  }
 
  function sdPages(){
@@ -615,11 +652,11 @@ const HardwareSchematic = (() => {
  const wired=typeof module==='object'?require('./wired-schematic'):WiredSchematic;
  function create(drawing,version,type='wah'){
   const reference=type==='wah';
-  const pagesData=reference?wahPages:type==='multi-lead'?midLeadPages():type==='multi'?multiPages():type==='sd1'?sdPages():singlePages(type);
+  const pagesData=reference?wahPages:type==='multi-lead'?midLeadPages():type==='multi'?multiPages():type==='sd1'?sdPages():type==='xdrive'?xDrivePages():singlePages(type);
   const [name,title]=hardwareNames[type];
   const parts=[],pages=[];
   for(const [index,section] of pagesData.entries()){
-   const sheetNumber=index+1+(type==='wah'?2:['passive','multi','multi-lead','sd1'].includes(type)?0:1);
+   const sheetNumber=index+1+(type==='wah'?2:['passive','multi','multi-lead','sd1','xdrive'].includes(type)?0:1);
    const page=drawing.sheet(title+' / DIY 9 V / '+sheetNumber+'  '+section.title);
    page.tab=section.tab;
    page.txt(30,76,'Connect every matching net label. NC = leave open. GND and VREF are different nets.',17);

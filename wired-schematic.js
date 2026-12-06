@@ -8,6 +8,7 @@ const WiredSchematic=(()=>{
   page.tab='一枚回路図';
   const byRef=new Map(rows.map(row=>[row[0],row]));
   const pins=new Map(),wires=new Map(),labels=new Map();
+  const spacedLabels=type==='xdrive';
   const line=(x,y,a,b,layer)=>page.line(x*grid,y*grid,a*grid,b*grid,layer);
   const text=(x,y,s,size=14)=>page.txt(x*grid,y*grid,s,size);
   function symbol(ref,x,y,d='right'){
@@ -22,7 +23,11 @@ const WiredSchematic=(()=>{
    if(kind==='ampA'||kind==='ampB'){
     path([-1.2,-1.55],[-1.2,1.55],[1.4,0],[-1.2,-1.55]);
     stroke(-2,-1,-1.2,-1);stroke(-2,1,-1.2,1);stroke(1.4,0,2,0);
-    text(x-1.05,y-.75,terminals[kind][0],12);text(x-1.05,y+1.2,terminals[kind][2],12);
+    if(spacedLabels){
+     text(x-2.5,y-1.32,terminals[kind][0],11);text(x-2.5,y+1.85,terminals[kind][2],11);
+    }else{
+     text(x-1.05,y-.75,terminals[kind][0],12);text(x-1.05,y+1.2,terminals[kind][2],12);
+    }
     text(x+1.2,y-.35,terminals[kind][1].split(' ')[0],12);
     ends=[pin(0,-2,-1),pin(1,2,0),pin(2,-2,1)];
    }else if(kind==='fet'){
@@ -33,12 +38,18 @@ const WiredSchematic=(()=>{
    }else if(kind==='switch'){
     stroke(-2,-1,-1.3,-1);stroke(-2,1,-1.3,1);stroke(1.3,0,2,0);stroke(1.3,0,-1.22,-.84);
     for(const [u,v] of [[-1.3,-1],[-1.3,1],[1.3,0]]){const [a,b]=turn(u,v);page.dot(a*grid,b*grid);}
-    text(x-1.75,y-1.23,'ON',10);text(x-1.75,y+1.75,'OFF',10);text(x+1,y+.9,'COM',10);
+    if(spacedLabels&&d==='left'){
+     text(x+.24,y+1.8,'ON',10);text(x+.24,y-1.35,'OFF',10);text(x-2.9,y+.9,'COM',10);
+    }else{
+     text(x-1.75,y-1.23,'ON',10);text(x-1.75,y+1.75,'OFF',10);text(x+1,y+.9,'COM',10);
+    }
     ends=[pin(0,-2,-1),pin(1,-2,1),pin(2,2,0)];
    }else if(['trs','ts','power'].includes(kind)){
     path([-1.2,-1.7],[-1.2,nets.length===3?1.7:.7],[1.35,nets.length===3?1.7:.7],[1.35,-1.7],[-1.2,-1.7]);
     ends=nets.map((_,i)=>{
-     stroke(1.35,i-1,3,i-1);text(x-1,y+i-.75,terminals[kind][i],11);return pin(i,3,i-1);
+     stroke(1.35,i-1,3,i-1);
+     const name=spacedLabels&&terminals[kind][i]==='SLEEVE'?'SLV':terminals[kind][i];
+     text(x-1,y+i-.75,name,11);return pin(i,3,i-1);
     });
    }else{
     const resistor=kind==='r'||kind==='pot',cap=kind==='cap'||kind==='cap+',battery=kind==='port';
@@ -63,10 +74,25 @@ const WiredSchematic=(()=>{
    }
    const vertical=d==='down'||d==='up';
    const isAmp=kind==='ampA'||kind==='ampB',isSwitch=kind==='switch',isFet=kind==='fet',isLed=kind==='led';
-   const tx=vertical?x+.9:x-(isAmp?1.1:1.2);
-   const ty=vertical?y-.6:y-(isSwitch?2.65:isAmp?2.3:isLed?1.95:isFet?1.1:1.4);
-   text(tx,ty,ref,15);
-   text(tx,ty+.88,value.replace(' / DIP-8','').replace(' film','').replace(' ceramic',''),12);
+   let tx=vertical?x+.9:x-(isAmp?1.1:1.2);
+   let ty=vertical?y-.6:y-(isSwitch?2.65:isAmp?2.3:isLed?1.95:isFet?1.1:1.4);
+   let description=value.replace(' / DIP-8','').replace(' film','').replace(' ceramic','');
+   if(spacedLabels){
+    ty=vertical?y-.84:y-2.35;
+    if(vertical)tx=x+1.32;
+    if(isAmp)ty=y-3.8;
+    if(isSwitch){ty=y+3.15;description='3PDT';}
+    if(kind==='ts'||kind==='trs'){
+     ty=y-(kind==='trs'?4.8:5.6);description=kind==='trs'?'TRS input':'TS output';
+    }
+    if(kind==='power')ty=y-4.3;
+    if(ref==='VR_LEVEL'){tx=x+1.65;ty=y+1.48;}
+    text(tx,ty,ref,14);
+    text(tx,ty+1.12,description,11);
+   }else{
+    text(tx,ty,ref,15);
+    text(tx,ty+.88,description,12);
+   }
    pins.set(ref,ends);
   }
   function point(value){
@@ -211,27 +237,28 @@ const WiredSchematic=(()=>{
    j('SW1A:2',[9,a.y],inPin);
    const b=point(outPin);
    j('SW1B',[right-6,y-1],[right-6,b.y],outPin);
-   j('SW1B:2',[right+4,y],[right+4,y+3],[right+15,y+3],'J3');
+   if(spacedLabels)j('SW1B:2',[right+14,y],[right+14,y+3],'J3');
+   else j('SW1B:2',[right+4,y],[right+4,y+3],[right+15,y+3],'J3');
    mark('J1:1',7.5,y-.5);mark('J3:1',right+13,y+5);
    s('R18',right-12,y+15,'down');s('D3',right-12,y+21,'down');s('SW1C',right-12,y+27);
    above('R18');j('R18:1','D3');j('D3:1',[right-12,y+24],[right-15,y+24],[right-15,y+26],'SW1C');
    mark('SW1C:1',right-15,y+29);mark('SW1C:2',right-8,y+29);
-   text(right-12,y+31.5,'SW1A/B/C: ganged 3PDT',13);
+   text(right-12,y+(spacedLabels?33.5:31.5),'SW1A/B/C: ganged 3PDT',13);
   }
   function supply(y){
    text(5,y-6,'9 V battery and bias',19);
    s('BT1',8,y,'down');s('D4',15,y-2);
    j('BT1',[8,y-2],'D4');mark('D4:1',20,y-4);
    s('R19',34,y+1,'down');s('R20',34,y+8,'down');
-   s('C12',24,y+2,'down');s('C8',29,y+2,'down');s('C13',43,y+8,'down');
+   s('C12',24,y+2,'down');s('C8',spacedLabels?30:29,y+2,'down');s('C13',43,y+8,'down');
    j('D4:1',[34,y-2],[34,y-1],'R19');
-   j('C12',[24,y-2]);j('C8',[29,y-2]);
+   j('C12',[24,y-2]);j('C8',[point('C8').x,y-2]);
    below('C12:1');below('C8:1');below('R20:1');below('C13:1');
    j('R19:1',[34,y+5],[43,y+5],'C13');j('R20',[34,y+5]);
    if(byRef.has('C_PWR2')){
     s('U1B',49,y+5);j('U1B',[45,y+4],[45,y+5],[43,y+5]);follow('U1B',y+9);
     mark('U1B:1',53,y+8);
-   }else mark('R19:1',39,y+7);
+   }else mark('R19:1',spacedLabels?41:39,y+7);
    const chips=rows.filter(row=>row[2]==='power');
    for(const [i,[ref]] of chips.entries()){
     const x=12+i*14,py=y+18;s(ref,x,py);
@@ -244,6 +271,24 @@ const WiredSchematic=(()=>{
    }
    // Battery return is switched at the input jack, not tied to circuit ground.
    j('BT1:1',[8,y+2],[5,y+2],[5,y-4],[2,y-4],[2,9],[9,9],[9,mainY-1],'J1:2');
+  }
+  function xDrive(y){
+   s('C_HP',14,y);s('R_HP',20,y+6,'down');s('U1A',30,y+1);
+   j('C_HP:1','U1A');j('R_HP',[20,y]);below('R_HP:1');follow('U1A',y+7);
+   s('R_LP',44,y+1);s('C_LP',51,y+7,'down');
+   gain('U1B',68,y+2,{rg:'RG1',cg:'CG1',rf:'RF1',vr:'VR_DRIVE'});
+   j('U1A:1','R_LP');j('R_LP:1','U1B');j('C_LP',[51,y+1]);below('C_LP:1');
+   s('C_CLIP',83,y+2);s('R_CLIP',94,y+2);
+   j('U1B:1','C_CLIP');j('C_CLIP:1','R_CLIP');
+   const [x,row]=shunt(['D_CLIPA','D_CLIPB'],101,y+2);
+   j('R_CLIP:1',[x,row],'D_CLIPA');
+   s('VR_LEVEL',119,y+6,'up');
+   j('R_CLIP:1',[119,row],'VR_LEVEL:1');below('VR_LEVEL');
+   caseHardware(y,'C_HP','VR_LEVEL:2',140);
+   supply(y+45);
+   text(15,y-8,'Buffered input filters',18);
+   text(80,y-8,'LED clipping and LEVEL',18);
+   return [159,y+68];
   }
   function single(y){
    jfetInput(y);
@@ -406,7 +451,7 @@ const WiredSchematic=(()=>{
    return [265,y+115];
   }
   const mainY=24;
-  const [width,height]=type==='wah'?wah(mainY):type.startsWith('multi')?multi(mainY,type==='multi-lead'):single(mainY);
+  const [width,height]=type==='wah'?wah(mainY):type.startsWith('multi')?multi(mainY,type==='multi-lead'):type==='xdrive'?xDrive(mainY):single(mainY);
   page.width=width*grid;page.height=height*grid;
   text(3,4.4,'Dot = junction   /   Crossing without a dot = separate wires   /   VREF is distinct from GND',15);
 

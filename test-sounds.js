@@ -19,7 +19,7 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
    assert.match(dxf,/\$INSUNITS\r\n70\r\n4/);total++;
   }
  }
- assert.equal(total,34);
+ assert.equal(total,35);
  const fs=require('node:fs'),bytes=fs.readFileSync(__dirname+'/samples/guitar-3.wav');
  const take=core.parseWav(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
  // Measure the sum, because the three band outputs can cancel even when each
@@ -134,6 +134,21 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
  assert(rock[1][0].imax>1e-4 && rock[1][1].ampB.sat>rock[0][1].ampB.sat);
  const withoutCompression=await core.processAudio(take.ch,{...sounds.create('x100',1),os:1,xThreshold:1},undefined,undefined,take.rate);
  assert(core.stats(withoutCompression.B).rms>core.stats(rock[0][1].B).rms);
+ const drive=sounds.create('xdrive',0);
+ assert.deepEqual(drive.branches.pos,[core.part('red')]);
+ const driveGain=value=>core.pedalEffective({...drive,pedal:{enabled:true,drive:value,tone:100,level:100}}).rf;
+ assert.deepEqual([0,50,100].map(driveGain),[68000,118000,168000]);
+ const guitar=await core.processAudio(take.ch,{...drive,os:1},undefined,undefined,take.rate);
+ const withCab=await core.processAudio(take.ch,{...drive,os:1,cabinet:'open112'},undefined,undefined,take.rate);
+ assert(guitar.imax>0,'the recorded guitar should reach the LED clipper');
+ assert(withCab.B[0].some((x,i)=>Math.abs(x-guitar.B[0][i])>.01));
+ const filtered=async hz=>{
+  const input=[Float32Array.from({length:4800},(_,i)=>.004*Math.sin(i*2*Math.PI*hz/48000))];
+  const output=await core.processAudio(input,{...drive,os:1});
+  return core.stats([output.B[0].subarray(2400)]).rms;
+ };
+ const middle=await filtered(600);
+ assert(await filtered(60)<middle*.6 && await filtered(5500)<middle*.6);
  const base=sounds.create('ts9',0);
  const sine=f=>Float32Array.from({length:6400},(_,i)=>.0001*Math.sin(2*Math.PI*f*i/32000));
  const amplitude=async (f,tone,taper=base.tsTaper)=>core.stats([(await core.processAudio([sine(f)],{...base,os:1,tsTone:tone,tsTaper:taper},undefined,undefined,32000)).B[0].slice(2000)]).rms;

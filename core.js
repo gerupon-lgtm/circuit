@@ -1,6 +1,7 @@
-/* Diode Circuit Lab v0.18.9 | independent offline DSP */
+/* Diode Circuit Lab v0.19.0 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.18.9', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.19.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const XDRIVE=Object.freeze({highPassR:470000,highPassC:2.7,lowPassR:15000,lowPassC:4.7,fixedFeedback:68000,drivePot:100000});
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validate(p){validateTone(p);validateFeedback(p);
@@ -10,7 +11,7 @@ function validate(p){validateTone(p);validateFeedback(p);
   p.topology==='ts9'?[['tsTone',0,100],['tsCap',1,1000],['rf',51000,551000]]:
   p.topology==='wah'?[['wahAttack',100,100000],['wahRelease',1000,100000],['wahCap',1,47],['wahMix',0,100],['wahHold',.1,100],['rf',4700,104700]]:[];
  for(const [key,lo,hi] of ranges)if(!Number.isFinite(p[key])||p[key]<lo||p[key]>hi)throw Error(key+' の範囲: '+lo+'〜'+hi);
- if(p.topology==='rat'){for(const [key,min,max] of [['ratR2',1,1e6],['ratC2',0,1e5],['ratFilterR',0,1e5],['ratFilterC',.1,1e5],['rf',100,1e5]])if(!Number.isFinite(p[key])||p[key]<min||p[key]>max)throw Error(key+' の範囲外');}for(const [k,lo,hi] of [['r',10,1000000],['vf',.05,4],['isNa',1e-20,100000],['n',1,6],['rs',0,1000],['vfs',.1,5],['drive',-24,24]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi} の範囲を指定してください`);if(p.branches)validateBranches(p.branches);if(![1,4,8].includes(p.os))throw Error('oversampling');if(p.topology&&p.topology!=='passive'){if(!['feedback','post','amp','rat','ts9','wah','sd1','x100'].includes(p.topology))throw Error('回路形式');for(const [k,lo,hi] of [['rg',100,1000000],['rf',100,10000000],['supply',2.5,18],['headroom',.1,5],['gbw',.1,30],['slew',.05,30],['a0db',60,140]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi}`);if(p.headroom>=p.supply)throw Error('出力余裕は総電源電圧の半分未満にしてください');}return p;}
+ if(p.topology==='rat'){for(const [key,min,max] of [['ratR2',1,1e6],['ratC2',0,1e5],['ratFilterR',0,1e5],['ratFilterC',.1,1e5],['rf',100,1e5]])if(!Number.isFinite(p[key])||p[key]<min||p[key]>max)throw Error(key+' の範囲外');}for(const [k,lo,hi] of [['r',10,1000000],['vf',.05,4],['isNa',1e-20,100000],['n',1,6],['rs',0,1000],['vfs',.1,5],['drive',-24,24]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi} の範囲を指定してください`);if(p.branches)validateBranches(p.branches);if(![1,4,8].includes(p.os))throw Error('oversampling');if(p.topology&&p.topology!=='passive'){if(!['feedback','post','amp','rat','ts9','wah','sd1','x100','xdrive'].includes(p.topology))throw Error('回路形式');for(const [k,lo,hi] of [['rg',100,1000000],['rf',100,10000000],['supply',2.5,18],['headroom',.1,5],['gbw',.1,30],['slew',.05,30],['a0db',60,140]])if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(`${k}: ${lo}〜${hi}`);if(p.headroom>=p.supply)throw Error('出力余裕は総電源電圧の半分未満にしてください');}return p;}
 function model(p){validate(p);if(p.branches)return networkModel(p);const a=p.n*A25,is=p.isNa*1e-9,rs=p.rs,r=p.r;
  // Individual diode: V=a*log(1+I/Is)+Rs*I. For reverse branch u<=0.
  function reverse(v){if(rs===0)return is*Math.expm1(-v/a);let u=-v/a;for(let k=0;k<5;k++){const e=Math.exp(u);u-=(a*u+rs*is*(e-1)+v)/(a+rs*is*e);}return is*Math.expm1(u);}
@@ -58,6 +59,7 @@ const PRESETS={passive:{topology:'passive',vfs:1,drive:12,r:4700},clean:{topolog
  ts9:{topology:'ts9',opamp:'4558',vfs:.3,drive:0,rg:4700,rf:151000,cgNF:47,cfPF:51,tsTone:92,tsCap:220,tsTaper:'C'},
  sd1:{topology:'sd1',opamp:'4558',vfs:.35,drive:0,rg:4700,rf:533000,cgNF:47,cfPF:0,preTone:'hp',preR:100000,preC:18,sdTone:50},
  x100:{topology:'x100',opamp:'4558',vfs:.5,drive:0,rg:4700,rf:120000,r:1000,cfPF:0,xThreshold:.09,xAttack:2,xRelease:65},
+ xdrive:{topology:'xdrive',opamp:'4558',vfs:.25,drive:0,rg:4700,rf:XDRIVE.fixedFeedback+XDRIVE.drivePot/2,r:1000,cgNF:1000},
  wah:{topology:'wah',opamp:'4558',vfs:.5,drive:0,rg:1000,rf:54700,cfPF:1000,wahAttack:1000,wahRelease:22000,wahCap:4.7,wahMix:55,wahHold:10},
  rat:{topology:'rat',opamp:'lm308',gbw:1,slew:0.3,a0db:100,vfs:.1,drive:0,os:4,rg:560,cgNF:4700,ratR2:47,ratC2:2200,rf:33000,cfPF:100,r:1000,ratFilterR:11000,ratFilterC:3.3},
  sat:{topology:'amp',vfs:.1,drive:0,rg:1000,rf:1000000}};
@@ -269,6 +271,15 @@ function circuit(p,physical){validate(p);
   const clipping=circuit({...p,topology:'post'},physical);
   return {m:clipping.m,stepper:rate=>x100Stepper(p,clipping.stepper(rate),rate)};
  }
+ if(p.topology==='xdrive'){
+  const clipping=circuit({...p,topology:'post'},physical);
+  return {...clipping,stepper(rate){
+   const clip=clipping.stepper(rate);
+   const highPass=rcStage(toneCutoff(XDRIVE.highPassR,XDRIVE.highPassC),rate,true);
+   const lowPass=rcStage(toneCutoff(XDRIVE.lowPassR,XDRIVE.lowPassC),rate);
+   return {step:x=>clip.step(lowPass(highPass(x))),metrics:clip.metrics};
+  }};
+ }
  if(p.topology==='ts9'){
   const clipping=circuit({...p,topology:'feedback'},physical);
   return {...clipping,stepper(rate){
@@ -320,6 +331,8 @@ function pedalEffective(p){
    const position=pedal.tone;
    q[key]=position<=basePosition?q[key]*(position/basePosition):q[key]+(100-q[key])*((position-basePosition)/(100-basePosition));
   }
+ }else if(q.topology==='xdrive'){
+  q.rf=clamp(q.rf+(pedal.drive-50)*(XDRIVE.drivePot/100),100,1e7);
  }else if(base.bands&&q.driveMode==='linear100k'){
   // Rf is the total at half rotation of the 100 kΩ linear rheostat.
   q.rf=clamp(q.rf+1000*(pedal.drive-50),100,1e7);
@@ -449,5 +462,5 @@ function bypassMatch(dry,wet){
  const safe=peak>.98?.98/peak:1;
  return {dryGain,wetGain,safe,matched};
 }
-const api={tsToneRatio,outputGain,unityPosition,bypassMatch,pedalEffective,pedalToneR,pedalScale,splitBands,validateBands,toneCutoff,rcFilter,part,stringModel,VERSION,DEFAULTS,FIG3,A25,DIODES,OPAMPS,PRESETS,powerInfo,circuit,validate,model,lut,stats,filters,processAudio,parseWav,wav,demo,analyze};if(typeof module!=='undefined')module.exports=api;else root.DiodeCore=api;
+const api={tsToneRatio,outputGain,unityPosition,bypassMatch,pedalEffective,pedalToneR,pedalScale,splitBands,validateBands,toneCutoff,rcFilter,part,stringModel,VERSION,DEFAULTS,XDRIVE,FIG3,A25,DIODES,OPAMPS,PRESETS,powerInfo,circuit,validate,model,lut,stats,filters,processAudio,parseWav,wav,demo,analyze};if(typeof module!=='undefined')module.exports=api;else root.DiodeCore=api;
 })(globalThis);

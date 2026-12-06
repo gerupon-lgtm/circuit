@@ -4,7 +4,7 @@ const CircuitDrawing = (() => {
   const number=n=>String(Number(Number(n).toPrecision(6)));
   const ohm=n=>number(n>=1e6?n/1e6:n>=1000?n/1000:n)+(n>=1e6?' MOhm':n>=1000?' kOhm':' Ohm');
   const cap=n=>number(n>=1000?n/1000:n>=1?n:n*1000)+(n>=1000?' uF':n>=1?' nF':' pF');
-  const names={passive:'Passive clip',feedback:'Feedback clip',post:'Post clip',amp:'Non-inverting amp',rat:'RAT style',ts9:'TS-9 style',sd1:'SD-1 style',x100:'X100 style',wah:'Auto wah'};
+  const names={passive:'Passive clip',feedback:'Feedback clip',post:'Post clip',amp:'Non-inverting amp',rat:'RAT style',ts9:'TS-9 style',sd1:'SD-1 style',x100:'X100 style',xdrive:'X100-style LED drive',wah:'Auto wah'};
   const diodeNames={si:'1N4148',ge:'1N60',red:'TLHR4400'};
   function sheet(title){
     const shapes=[];
@@ -203,7 +203,7 @@ const CircuitDrawing = (() => {
       return page;
     }
     function drawX100(p,scope,multiLabel){
-      const page=sheet(scope+'  /  X100 style'),{line,path,txt,dot,box}=page;
+      const page=sheet(scope+'  /  '+names[p.topology]),{line,path,txt,dot,box}=page;
       const {element,ground,diodeRow,opamp}=symbols(page,scope,8);
       const y=288,wire=(a,b)=>line(a,y,b,y);
       function stage(x,w,title,detail){
@@ -219,7 +219,14 @@ const CircuitDrawing = (() => {
       txt(30,72,supplyLabel(p),15);
       txt(30,98,'Input '+number(p.vfs)+' V/FS   |   Gain '+number(p.drive)+' dB   |   '+p.os+'x oversampling',13);
       txt(24,272,'IN');wire(24,48);filter(48,160,p.preTone,p.preR,p.preC,'Input RC');
-      stage(160,176,'HP / COMP / LP','See dynamics sheet');wire(336,412);
+      const driveOnly=p.topology==='xdrive';
+      if(driveOnly){
+        const {highPassR,highPassC,lowPassR,lowPassC}=core.XDRIVE;
+        const hp=number(Math.round(core.toneCutoff(highPassR,highPassC)));
+        const lp=(core.toneCutoff(lowPassR,lowPassC)/1000).toFixed(2);
+        stage(160,176,'INPUT FILTERS','HP '+hp+' Hz / LP '+lp+' kHz');
+      }else stage(160,176,'HP / COMP / LP','See dynamics sheet');
+      wire(336,412);
       const op=opampName(p);
       const chip=component('U',op,scope,'Op-amp','GBW '+number(p.gbw)+' MHz / SR '+number(p.slew)+' V/us / A0 '+number(p.a0db)+' dB');
       opamp(412,308,chip+' '+op);
@@ -249,19 +256,19 @@ const CircuitDrawing = (() => {
         last=row;
       }
       if(last!==y){ground(right,last);dot(left,y);}
-      if(params.cabinet)wire(864,1015);
+      if(driveOnly||params.cabinet)wire(864,1015);
       else stage(864,151,'CABINET FILTER','Internal X100 model');
       filter(1015,1138,p.postTone,p.postR,p.postC,'Output RC');wire(1138,1175);txt(1144,272,'OUT');
-      txt(30,596,'Signal model / compressor and cabinet are described on the dynamics sheet.',15);
+      txt(30,596,driveOnly?'Signal model / buffered input filters and a post-amplifier LED clipper.':'Signal model / compressor and cabinet are described on the dynamics sheet.',15);
       if(multiLabel)txt(30,626,multiLabel,15);
       return page;
     }
     function drawBand(p,i){
       const scope=multi?['LOW','MID','HIGH'][i]:'MAIN';
       const mixLabel=multi?(p.mute?'MUTED':p.bypass?'BYPASS - dry band':'ACTIVE')+'   |   Mix '+number(p.mixDb)+' dB   |   Delay '+number(p.delayMs)+' ms   |   '+(p.invert?'Inverted':'Normal polarity')+(p.limit?'   |   Band limited':''):'';
-      if(p.topology==='x100'){
+      if(p.topology==='x100'||p.topology==='xdrive'){
         const circuit=drawX100(p,scope,mixLabel);
-        extraPages.push(x100Sheet(p,scope,params.cabinet));
+        if(p.topology==='x100')extraPages.push(x100Sheet(p,scope,params.cabinet));
         return circuit;
       }
       const page=sheet(scope+'  /  '+names[p.topology]),{line,path,txt,dot,box}=page;

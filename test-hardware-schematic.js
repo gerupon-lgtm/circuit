@@ -58,7 +58,7 @@ function verifyWiring(doc){
  assert.match(exporter.dxf(exportDoc),/3PDT/);
 }
 
-const documents=Object.fromEntries(['passive','amp','feedback','post','ts9','sd1','rat','wah','multi','multi-lead']
+const documents=Object.fromEntries(['passive','amp','feedback','post','ts9','sd1','xdrive','rat','wah','multi','multi-lead']
  .map(type=>[type,hardware.create(drawing,'0.17.0',type)]));
 for(const [type,doc] of Object.entries(documents)){
  verifyWiring(doc);
@@ -86,6 +86,21 @@ for(const [type,doc] of Object.entries(documents)){
  assert.match(exporter.dxf(doc),/BAT_MINUS/);
 }
 const parts=type=>Object.fromEntries(documents[type].parts.map(part=>[part.ref,part.details]));
+const drive=parts('xdrive');
+assert.equal(drive.C_HP,'1 = FX_IN / 2 = HP');
+assert.equal(drive.U1A,'3 + = HP / 1 OUT = BUF_OUT / 2 - = BUF_OUT');
+assert.equal(drive.U1B,'5 + = LP / 7 OUT = AMP_OUT / 6 - = AMP_MINUS');
+assert.equal(drive.C_CLIP,'+ = AMP_OUT / - = CLIP_AC');
+assert.equal(drive.D_CLIPA,'A = CLIP / K = GND');
+assert.equal(drive.D_CLIPB,'A = GND / K = CLIP');
+assert.equal(drive.VR_LEVEL,'1 = GND / 3 = CLIP / 2 W = FX_OUT');
+const xDriveValues=Object.fromEntries(documents.xdrive.parts.map(p=>[p.ref,Number.parseFloat(p.value)]));
+const core=require('./core');
+assert.equal(1000*xDriveValues.R_HP,core.XDRIVE.highPassR);
+assert.equal(xDriveValues.C_HP,core.XDRIVE.highPassC);
+assert.equal(1000*xDriveValues.R_LP,core.XDRIVE.lowPassR);
+assert.equal(xDriveValues.C_LP,core.XDRIVE.lowPassC);
+assert.equal(1000*(xDriveValues.RF1+xDriveValues.VR_DRIVE/2),core.PRESETS.xdrive.rf);
 const wah=parts('wah');
 assert.equal(wah.Q2,'2 G = WAH_GATE / 1 S = VREF / 3 D = T_NODE');
 assert.equal(wah.U1A,'3 + = VREF / 1 OUT = FILTER_OUT / 2 - = FILTER_SUM');
