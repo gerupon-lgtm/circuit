@@ -165,7 +165,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await page.keyboard.press('Escape');
   await id('viewBench').click();await page.locator('button[data-block=wahFilter]').click();
   await id('wahCap').fill('15');await id('blockDone').click();
-  await id('openDiagram').click();await id('diagramModel').click();await id('partsDetails').locator('summary').click();
+  await id('openOverviewDiagram').click();await id('diagramModel').click();await id('partsDetails').locator('summary').click();
   assert.match(await id('partsRows').innerText(),/15 nF/);assert.match(await id('partsRows').innerText(),/TLHR4400/);
   await page.keyboard.press('Escape');await id('viewPedal').click();await ready();
 
@@ -191,7 +191,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const maxWet=await audible('outputWet',2),maxDry=await audible('outputDry',0);
   assert(20*Math.log10(maxWet/maxDry)>19);
   await id('outputStop').click();await id('blockDone').click();
-  await id('openDiagram').click();await id('diagramModel').click();await id('partsDetails').locator('summary').click();
+  await id('openOverviewDiagram').click();await id('diagramModel').click();await id('partsDetails').locator('summary').click();
   assert.match(await id('partsRows').innerText(),/680 kOhm/);
   assert.match(await id('partsRows').innerText(),/100 kOhm A/);
   await page.keyboard.press('Escape');
@@ -273,7 +273,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await id('viewBench').click();
   await page.locator('button[data-block=feedback][data-band="1"]').click();
   await id('rf').fill('41000');await id('blockDone').click();
-  await id('openDiagram').click();await id('diagramModel').click();await id('partsDetails').locator('summary').click();assert.match(await id('partsRows').innerText(),/41 kOhm/);
+  await id('openOverviewDiagram').click();await id('diagramModel').click();await id('partsDetails').locator('summary').click();assert.match(await id('partsRows').innerText(),/41 kOhm/);
   assert(!errors.length,errors.join('\n'));console.log('PASS mobile PLAY and BUILD, RAT, multiband editing, current values, PDF/DXF downloads and outside dismissal');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
