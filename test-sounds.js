@@ -171,3 +171,28 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
  }
  console.log('PASS '+total+' distinct rendered factory sounds, part IDs, PDF offsets, DXF units, mid lead crossover response and real takes, and RAT pot range');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// The real take exposes the abrupt peaks and DC shift of the previous asymmetric preset.
+(async()=>{
+ const fs=require('node:fs'),bytes=fs.readFileSync(__dirname+'/samples/guitar-3.wav');
+ const take=core.parseWav(Uint8Array.from(bytes).buffer);
+ const preset={...sounds.create('od',2),os:1,pedal:{enabled:true,drive:50,tone:100,level:100}};
+ const previous={...preset,cfPF:0,postTone:'off'};
+ const [before,after]=await Promise.all([previous,preset].map(p=>core.processAudio(take.ch,p,undefined,undefined,take.rate)));
+ const metrics=ch=>{
+  const wave=ch[0],{rms}=core.stats(ch);
+  let mean=0,curvature=0;
+  for(let i=0;i<wave.length;i++){
+   mean+=wave[i];
+   if(i>=2)curvature+=(wave[i]-2*wave[i-1]+wave[i-2])**2;
+  }
+  return {mean:mean/wave.length,relativeCurvature:Math.sqrt(curvature/wave.length)/rms};
+ };
+ const old=metrics(before.B),fixed=metrics(after.B);
+ assert.deepEqual([preset.rf,...preset.branches.pos.map(d=>d.type),...preset.branches.neg.map(d=>d.type)],[120000,'si','si','ge']);
+ assert(Math.abs(old.mean)>.05&&Math.abs(fixed.mean)<.0001);
+ assert(fixed.relativeCurvature<old.relativeCurvature*.55);
+ assert(after.imax>before.imax*.9);
+ assert.equal(after.ampB.sat,0);
+ console.log('PASS asymmetric OD retains clipping and reduces abrupt changes and DC on the recorded guitar');
+})().catch(error=>{console.error(error);process.exitCode=1;});
