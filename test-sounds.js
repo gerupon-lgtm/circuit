@@ -194,5 +194,23 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
  assert(fixed.relativeCurvature<old.relativeCurvature*.55);
  assert(after.imax>before.imax*.9);
  assert.equal(after.ampB.sat,0);
- console.log('PASS asymmetric OD retains clipping and reduces abrupt changes and DC on the recorded guitar');
+ const previousDrive={...preset,rg:4700,vfs:.1};
+ const sd=sounds.create('sd1',0);
+ const tones=[.025,.35].map(amp=>Float32Array.from({length:8192},(_,i)=>amp*Math.sin(2*Math.PI*250*i/take.rate)));
+ const gain=async (settings,drive)=>{
+  const p={...settings,os:1,pedal:{...preset.pedal,drive}};
+  const result=await core.processAudio(tones,p,undefined,undefined,take.rate);
+  assert.equal(result.ampB.sat,0);
+  const gains=result.B.map((wave,i)=>core.stats([wave.slice(4096)]).rms/core.stats([tones[i].slice(4096)]).rms);
+  return 20*Math.log10(gains[1]/gains[0]);
+ };
+ const crest=out=>{const {peak,rms}=core.stats(out.B);return peak/rms;};
+ for(const drive of [50,100]){
+  const [prior,now,comparison]=await Promise.all([previousDrive,preset,sd].map(p=>gain(p,drive)));
+  assert(prior>0&&now<-9&&Math.abs(now-comparison)<3);
+  const [a,b]=await Promise.all([previousDrive,preset].map(p=>
+   core.processAudio(take.ch,{...p,pedal:{...preset.pedal,drive}},undefined,undefined,take.rate)));
+  assert(crest(b)<crest(a)*.56,'peak-to-average ratio on recorded guitar at DRIVE '+drive);
+ }
+ console.log('PASS asymmetric OD retains clipping and smooths strong attacks at both DRIVE settings');
 })().catch(error=>{console.error(error);process.exitCode=1;});
