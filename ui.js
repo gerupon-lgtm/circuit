@@ -1008,11 +1008,12 @@ function setupSoundDialog(){
  for(const [id,[name]] of Object.entries(FactorySounds.families))select.add(new Option(name,id));
  function showChoices(){
   const family=select.value,exact=refreshSoundLabel();
-  $('soundList').replaceChildren(...FactorySounds.families[family][1].map(([name,description],i)=>{
+  $('soundList').replaceChildren(...FactorySounds.families[family][1].flatMap(([name,description,,options],i)=>{
+   if(options?.hidden)return [];
    const b=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('small');
    title.textContent=name;detail.textContent=description;b.append(title,detail);
    b.setAttribute('aria-pressed',String(exact&&chosenSound?.family===family&&chosenSound?.index===i));
-   b.onclick=()=>{dialog.close();activateSound(family,i);};return b;
+   b.onclick=()=>{dialog.close();activateSound(family,i);};return [b];
   }));
  }
  select.onchange=showChoices;
