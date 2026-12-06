@@ -100,6 +100,8 @@ assert.equal(1000*xDriveValues.R_HP,core.XDRIVE.highPassR);
 assert.equal(xDriveValues.C_HP,core.XDRIVE.highPassC);
 assert.equal(1000*xDriveValues.R_LP,core.XDRIVE.lowPassR);
 assert.equal(xDriveValues.C_LP,core.XDRIVE.lowPassC);
+assert.equal(1000*xDriveValues.RF1,core.XDRIVE.fixedFeedback);
+assert.equal(1000*xDriveValues.VR_DRIVE,core.XDRIVE.drivePot);
 assert.equal(1000*(xDriveValues.RF1+xDriveValues.VR_DRIVE/2),core.PRESETS.xdrive.rf);
 const wah=parts('wah');
 assert.equal(wah.Q2,'2 G = WAH_GATE / 1 S = VREF / 3 D = T_NODE');

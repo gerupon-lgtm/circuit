@@ -137,7 +137,7 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
  const drive=sounds.create('xdrive',0);
  assert.deepEqual(drive.branches.pos,[core.part('red')]);
  const driveGain=value=>core.pedalEffective({...drive,pedal:{enabled:true,drive:value,tone:100,level:100}}).rf;
- assert.deepEqual([0,50,100].map(driveGain),[68000,118000,168000]);
+ assert.deepEqual([0,50,63,100].map(driveGain),[68000,318000,383000,568000]);
  const guitar=await core.processAudio(take.ch,{...drive,os:1},undefined,undefined,take.rate);
  const withCab=await core.processAudio(take.ch,{...drive,os:1,cabinet:'open112'},undefined,undefined,take.rate);
  assert(guitar.imax>0,'the recorded guitar should reach the LED clipper');
