@@ -48,7 +48,7 @@ const CircuitDrawing = (() => {
     const cabName=params.cabinet==='open112'?'Open-back 1x12 style':'Closed-back 4x12 style';
     const commonTone=activePedal&&(multi||!['rat','ts9','wah','sd1'].includes(effective.topology))?core.pedalToneR(pedal.tone,pedal.toneR):0;
     const extraPages=[];
-    function symbols(page,scope){
+    function symbols(page,scope,labelClearance=0){
       const {line,path,txt}=page;
       const ref=(prefix,value,role,details)=>component(prefix,value,scope,role,details);
       function ground(x,y){
@@ -63,7 +63,7 @@ const CircuitDrawing = (() => {
           seg(-22,0,-15,0);seg(-15,-5,15,-5);seg(15,-5,15,5);seg(15,5,-15,5);seg(-15,5,-15,-5);seg(15,0,22,0);
           if(kind==='RV'){seg(-7,12,8,-10);seg(8,-10,7,-4);}
         }else{seg(-22,0,-3,0);seg(-3,-9,-3,9);seg(3,-9,3,9);seg(3,0,22,0);}
-        txt(vertical?x+12:x-23,vertical?y-4:y-23,id,13);txt(vertical?x+12:x-23,vertical?y+12:y-8,value,12);
+        txt(vertical?x+12:x-23,vertical?y-4:y-23-labelClearance,id,13);txt(vertical?x+12:x-23,vertical?y+12:y-8-labelClearance,value,12);
       }
       function diodeRow(list,left,right,y,forward,role){
         if(!list.length)return;
@@ -75,7 +75,7 @@ const CircuitDrawing = (() => {
           line(left+j*pitch,y,x-8,y);line(x+8,y,left+(j+1)*pitch,y);
           path([[x-7*sign,y-7],[x+6*sign,y],[x-7*sign,y+7],[x-7*sign,y-7]],'SYMBOL');
           line(x+7*sign,y-8,x+7*sign,y+8,'SYMBOL');
-          txt(x-24,y-25,id+' '+model,11);txt(x-24,y-11,number(d.vf)+' V',11);
+          txt(x-24,y-25-2*labelClearance,id+' '+model,11);txt(x-24,y-11-labelClearance,number(d.vf)+' V',11);
         });
       }
       function opamp(x,y,label){
@@ -183,24 +183,87 @@ const CircuitDrawing = (() => {
     function x100Sheet(p,scope,externalCabinet){
       const page=sheet(scope+'  /  X100 dynamics and filters'),{line,txt,box,path}=page;
       const stage=(x,y,title,detail)=>{
-        box(x,y,320,88);txt(x+12,y+26,title,19);
-        detail.forEach((label,i)=>txt(x+12,y+51+19*i,label,15));
+        box(x,y,320,102);txt(x+16,y+27,title,18);
+        detail.forEach((label,i)=>txt(x+16,y+54+20*i,label,15));
       };
+      const direction=(x,y,sign)=>path([[x-8*sign,y-5],[x,y],[x-8*sign,y+5]],'SYMBOL');
       stage(55,115,'INPUT HIGH PASS',['125 Hz']);
-      stage(440,115,'COMPRESSOR',['Threshold '+number(p.xThreshold)+' V, peak detector',number(p.xAttack)+' ms attack / '+number(p.xRelease)+' ms release']);
+      stage(440,115,'COMPRESSOR',['Threshold '+number(p.xThreshold)+' V / peak detector',number(p.xAttack)+' ms attack / '+number(p.xRelease)+' ms release']);
       stage(825,115,'PRE-DISTORTION FILTER',['2.2 kHz low pass']);
-      line(375,159,440,159);line(760,159,825,159);
-      path([[985,203],[985,285],[215,285],[215,360]]);
-      stage(55,360,'AMP AND LED CLIP',['See circuit sheet']);
-      if(externalCabinet)stage(440,360,'INTERNAL CABINET BYPASS',['Shared cabinet is on the routing sheet']);
-      else stage(440,360,'CABINET FILTER',['Response shaped at 250 / 500 / 1600 Hz','100 Hz high pass / 3.3 kHz low pass']);
-      stage(825,360,'MONO OUTPUT',['To post RC / LEVEL']);
-      line(375,404,440,404);line(760,404,825,404);
-      txt(55,527,'Behavioral compressor and filter targets are initial model values.',17);
+      line(375,166,440,166);direction(430,166,1);
+      line(760,166,825,166);direction(815,166,1);
+      line(985,217,985,345);path([[980,327],[985,335],[990,327]],'SYMBOL');
+      stage(825,345,'AMPLIFIER AND CLIPPER',['Component values on the circuit sheet']);
+      if(externalCabinet)stage(440,345,'INTERNAL CABINET BYPASSED',['Shared cabinet is on the routing sheet']);
+      else stage(440,345,'CABINET FILTER',['EQ bands at 250 / 500 / 1600 Hz','100 Hz high pass / 3.3 kHz low pass']);
+      stage(55,345,'MONO OUTPUT',['To output RC and LEVEL']);
+      line(760,396,825,396);direction(770,396,-1);
+      line(375,396,440,396);direction(385,396,-1);
+      txt(55,520,'Compressor and filters represent the signal model.',16);
+      return page;
+    }
+    function drawX100(p,scope,multiLabel){
+      const page=sheet(scope+'  /  X100 style'),{line,path,txt,dot,box}=page;
+      const {element,ground,diodeRow,opamp}=symbols(page,scope,8);
+      const y=288,wire=(a,b)=>line(a,y,b,y);
+      function stage(x,w,title,detail){
+        box(x,y-27,w,54);txt(x+12,y-5,title,14);txt(x+12,y+15,detail,12);
+      }
+      function filter(x,end,mode,r,c,role){
+        if(!mode||mode==='off'){wire(x,end);return;}
+        const lp=mode==='lp',series=x+30,tap=x+80;
+        wire(x,series-22);element(series,y,lp?'R':'C',lp?ohm(r):cap(c),role);wire(series+22,end);
+        dot(tap,y);line(tap,y,tap,332);
+        element(tap,354,lp?'C':'R',lp?cap(c):ohm(r),role,true);ground(tap,376);
+      }
+      txt(30,72,supplyLabel(p),15);
+      txt(30,98,'Input '+number(p.vfs)+' V/FS   |   Gain '+number(p.drive)+' dB   |   '+p.os+'x oversampling',13);
+      txt(24,272,'IN');wire(24,48);filter(48,160,p.preTone,p.preR,p.preC,'Input RC');
+      stage(160,176,'HP / COMP / LP','See dynamics sheet');wire(336,412);
+      const op=opampName(p);
+      const chip=component('U',op,scope,'Op-amp','GBW '+number(p.gbw)+' MHz / SR '+number(p.slew)+' V/us / A0 '+number(p.a0db)+' dB');
+      opamp(412,308,chip+' '+op);
+      path([[488,308],[520,308],[520,y],[552,y]]);
+      path([[412,328],[370,328],[370,425],[423,425]]);dot(370,328);
+      element(445,425,'RV',ohm(p.rf),'DRIVE / feedback');
+      path([[467,425],[520,425],[520,308]]);dot(520,308);
+      if(p.cfPF>0){
+        path([[370,425],[370,491],[423,491]]);
+        element(445,491,'C',cap(p.cfPF/1000),'Feedback capacitor');
+        path([[467,491],[520,491],[520,425]]);dot(370,425);dot(520,425);
+      }
+      path([[370,328],[276,328],[276,387]]);
+      element(276,409,'R',ohm(p.rg),'Gain reference',true);
+      if(p.cgNF>0){
+        line(276,431,276,462);element(276,484,'C',cap(p.cgNF),'Gain reference',true);ground(276,506);
+      }else ground(276,431);
+      element(574,y,'R',ohm(p.r),'Clip series');wire(596,864);
+      const left=624,right=1032;
+      let last=y;
+      for(const [index,side] of ['pos','neg'].entries()){
+        const branch=p.branches[side];
+        if(!branch.length)continue;
+        const row=409+index*84;
+        line(left,last,left,row);diodeRow(branch,left,right,row,side==='pos','Shunt '+side);
+        if(last!==y)line(right,last,right,row);
+        last=row;
+      }
+      if(last!==y){ground(right,last);dot(left,y);}
+      if(params.cabinet)wire(864,1015);
+      else stage(864,151,'CABINET FILTER','Internal X100 model');
+      filter(1015,1138,p.postTone,p.postR,p.postC,'Output RC');wire(1138,1175);txt(1144,272,'OUT');
+      txt(30,596,'Signal model / compressor and cabinet are described on the dynamics sheet.',15);
+      if(multiLabel)txt(30,626,multiLabel,15);
       return page;
     }
     function drawBand(p,i){
       const scope=multi?['LOW','MID','HIGH'][i]:'MAIN';
+      const mixLabel=multi?(p.mute?'MUTED':p.bypass?'BYPASS - dry band':'ACTIVE')+'   |   Mix '+number(p.mixDb)+' dB   |   Delay '+number(p.delayMs)+' ms   |   '+(p.invert?'Inverted':'Normal polarity')+(p.limit?'   |   Band limited':''):'';
+      if(p.topology==='x100'){
+        const circuit=drawX100(p,scope,mixLabel);
+        extraPages.push(x100Sheet(p,scope,params.cabinet));
+        return circuit;
+      }
       const page=sheet(scope+'  /  '+names[p.topology]),{line,path,txt,dot,box}=page;
       const ref=(prefix,val,role,d)=>component(prefix,val,scope,role,d);
       const {element,ground,diodeRow,opamp}=symbols(page,scope);
@@ -213,7 +276,7 @@ const CircuitDrawing = (() => {
         element(x+84,330,lp?'C':'R',lp?cap(c):ohm(r),role,true);ground(x+84,352);
       }
       const amp=p.topology!=='passive', fb=['feedback','ts9','sd1'].includes(p.topology), rat=p.topology==='rat';
-      const sd=p.topology==='sd1',x100=p.topology==='x100',activeTone=sd||p.topology==='ts9';
+      const sd=p.topology==='sd1',activeTone=sd||p.topology==='ts9';
       txt(30,69,amp?supplyLabel(p):'VREF is the signal reference',15);
       txt(30,94,'Input '+number(p.vfs)+' V/FS   |   Gain '+number(p.drive)+' dB   |   '+p.os+'x oversampling',13);
       txt(22,266,'IN');wire(26,50);filter(50,p.preTone,p.preR,p.preC,'Input RC');
@@ -228,10 +291,7 @@ const CircuitDrawing = (() => {
       let chip;
       if(amp){
         chip=ref('U',opampName(p),'Op-amp','GBW '+number(p.gbw)+' MHz / SR '+number(p.slew)+' V/us / A0 '+number(p.a0db)+' dB');
-        if(x100){
-          wire(160,174);box(174,252,160,52);txt(182,273,'Input HP / comp',13);txt(182,292,'Pre-filter: see sheet',13);
-          wire(334,350);
-        }else wire(160,350);
+        wire(160,350);
         opamp(350,300,(activeTone?chip+' A':chip)+' '+opampName(p));
         path([[426,300],[490,300],[490,280],[530,280]]);
         path([[350,320],[250,320],[250,170]]);line(490,170,490,280);dot(250,320);dot(490,280);
@@ -260,7 +320,7 @@ const CircuitDrawing = (() => {
           else ground(x,409);
         }
       }else wire(160,530);
-      if(!amp||p.topology==='post'||rat||x100){
+      if(!amp||p.topology==='post'||rat){
         wire(530,560);element(582,280,'R',ohm(p.r),'Clip series');wire(604,860);
         const left=614,right=852;let last=0;
         for(const [j,side] of ['pos','neg'].entries())if(p.branches[side].length){
@@ -274,13 +334,12 @@ const CircuitDrawing = (() => {
         wire(860,871);element(893,280,'R',ohm(1500),'RAT FILTER');wire(915,931);
         element(953,280,'RV',ohm(p.ratFilterR),'RAT FILTER');wire(975,1010);dot(995,280);
         line(995,280,995,325);element(995,347,'C',cap(p.ratFilterC),'RAT FILTER',true);ground(995,369);
-      }else if(activeTone||(x100&&!params.cabinet)){
-        wire(860,873);box(873,265,110,32);txt(882,286,x100?'Cabinet filter':sd?'SD tone sheet':'TS tone sheet',13);wire(983,1010);
+      }else if(activeTone){
+        wire(860,873);box(873,265,110,32);txt(882,286,sd?'SD tone sheet':'TS tone sheet',13);wire(983,1010);
       }else wire(860,1010);
-      if(x100)extraPages.push(x100Sheet(p,scope,params.cabinet));
-      else if(activeTone)extraPages.push(toneSheet(p,scope,chip));
+      if(activeTone)extraPages.push(toneSheet(p,scope,chip));
       filter(1010,p.postTone,p.postR,p.postC,'Output RC');wire(1120,1171);txt(1136,265,'OUT');
-      if(multi)txt(30,568,(p.mute?'MUTED':p.bypass?'BYPASS - dry band':'ACTIVE')+'   |   Mix '+number(p.mixDb)+' dB   |   Delay '+number(p.delayMs)+' ms   |   '+(p.invert?'Inverted':'Normal polarity')+(p.limit?'   |   Band limited':''),15);
+      if(mixLabel)txt(30,568,mixLabel,15);
       return page;
     }
     const bandPages=bands.map(drawBand);
