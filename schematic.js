@@ -16,6 +16,29 @@ const CircuitDrawing = (() => {
     txt(30,39,title,24,'TITLE');
     return {title,shapes,line,txt,dot,path,box};
   }
+  // Assemble the complete sheets at their original scale. Keeping labels and
+  // reference designators verbatim preserves the existing wiring cross-references.
+  function overview(doc){
+    const source=doc.pages.slice().sort((a,b)=>Number(b.title==='Signal routing')-Number(a.title==='Signal routing'));
+    const page=sheet((doc.name?'Complete DIY wiring':'Complete signal model')+'  /  Diode Circuit Lab');
+    page.tab='一枚図';
+    const columns=Math.min(2,source.length),margin=24,gap=24,top=105;
+    page.width=2*margin+columns*doc.width+(columns-1)*gap;
+    page.height=top+Math.ceil(source.length/columns)*(doc.height+gap);
+    page.txt(30,73,doc.name
+      ?'Matching net labels connect. A repeated component reference refers to the same part.'
+      :'Follow Signal routing, then the circuit and output stages. See each section for component values.',18);
+    source.forEach((section,i)=>{
+      const dx=margin+(i%columns)*(doc.width+gap),dy=top+Math.floor(i/columns)*(doc.height+gap);
+      page.box(dx,dy,doc.width,doc.height);
+      for(const shape of section.shapes){
+        const copy={...shape,x:shape.x+dx,y:shape.y+dy};
+        if(shape.k==='L'){copy.a+=dx;copy.b+=dy;}
+        page.shapes.push(copy);
+      }
+    });
+    return page;
+  }
   function create(core,params){
     const effective=core.pedalEffective(params), bands=effective.bands||[effective], multi=!!effective.bands;
     const parts=[],counts={},pages=[];
@@ -315,6 +338,6 @@ const CircuitDrawing = (() => {
     pages.push(...(multi?[flow,...bandPages]:[...bandPages,flow]),...extraPages);
     return {pages,parts,multi,width,height,version:core.VERSION};
   }
-  return {create,sheet,width,height};
+  return {create,overview,sheet,width,height};
 })();
 if(typeof module==='object')module.exports=CircuitDrawing;

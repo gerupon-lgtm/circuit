@@ -918,11 +918,17 @@ function setupDiagram(){
  const scopes={LOW:'低域',MID:'中域',HIGH:'高域',MAIN:'回路',OUT:'出力'};
  const roles={'Input RC':'前段RC','Output RC':'後段RC','Op-amp':'オペアンプ','DRIVE / feedback':'DRIVE・帰還抵抗','Feedback capacitor':'帰還コンデンサ','Gain reference':'増幅率を決める枝','Clip series':'クリップ直列抵抗','Feedback pos':'帰還・正方向','Feedback neg':'帰還・負方向','Shunt pos':'対地・正方向','Shunt neg':'対地・負方向','Common TONE':'共通TONE','Output pad':'LEVEL手前の直列抵抗','Output level':'LEVEL可変抵抗'};
  const ns='http://www.w3.org/2000/svg';
- let doc,model,hardware,caption;
+ let doc,model,hardware,caption,drawingPages,selectedPage;
  function display(index){
   for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(i===index));
-  const page=doc.pages[index],svg=document.createElementNS(ns,'svg');
-  svg.setAttribute('viewBox','0 0 '+doc.width+' '+doc.height);svg.setAttribute('role','img');svg.setAttribute('aria-label',page.title);
+  selectedPage=drawingPages[index];
+  const page=selectedPage,svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 '+(page.width??doc.width)+' '+(page.height??doc.height));
+  svg.style.setProperty('--drawing-width',Math.round((page.width??doc.width)*.86)+'px');
+  paper.classList.toggle('whole-sheet',Boolean(page.width));
+  svg.setAttribute('role','img');svg.setAttribute('aria-label',page.title);
+  for(const [id,kind] of [['exportPdf','PDF'],['exportDxf','DXF']])
+   $(id).textContent=page.width?'一枚図の'+kind+'保存':kind+'保存';
   for(const s of page.shapes){
    const node=document.createElementNS(ns,{T:'text',O:'circle',L:'line'}[s.k]);
    const attrs=s.k==='T'?{x:s.x,y:s.y,'font-size':s.z,'font-family':'Arial, sans-serif',fill:'#172b32'}:
@@ -932,7 +938,7 @@ function setupDiagram(){
    if(s.k==='T')node.textContent=s.s;
    svg.append(node);
   }
-  paper.replaceChildren(svg);paper.scrollLeft=0;
+  paper.replaceChildren(svg);paper.scrollTo(0,0);
  }
  function showDiagram(hardwareMode){
   doc=hardwareMode?hardware:model;
@@ -946,7 +952,8 @@ function setupDiagram(){
   $('partsSummary').textContent=hardwareMode?'部品・端子ごとの接続先':'パーツリスト';
   $('diagramPartDetails').textContent=hardwareMode?'端子と接続先':'役割・特性';
   const multi=model.multi;
-  doc.pages.forEach((page,i)=>{
+  drawingPages=[CircuitDrawing.overview(doc),...doc.pages];
+  drawingPages.forEach((page,i)=>{
    const button=document.createElement('button'),scope=scopes[page.title.split('  /  ')[0]];
    button.textContent=page.tab??(page.title.endsWith('SD active tone')?'SDトーン段':page.title.endsWith('X100 dynamics and filters')?'圧縮とフィルター':page.title.endsWith('TS active tone')?(multi?scope+'・':'')+'TSトーン段':page.title.endsWith('Auto wah')?(multi?scope+'・':'')+'ワウ検出・音声経路':page.title==='Signal routing'?'信号の流れ':scope+'図');
    button.onclick=()=>display(i);tabs.append(button);
@@ -958,7 +965,7 @@ function setupDiagram(){
    }
    $('partsRows').append(tr);
   }
-  display(0);
+  display(1);
  }
  $('wahSourceLink').href=HardwareSchematic.source;
  $('diagramHardware').onclick=()=>showDiagram(true);
@@ -983,7 +990,13 @@ function setupDiagram(){
  };
  zoom.onclick=()=>{const on=paper.classList.toggle('zoom');zoom.setAttribute('aria-pressed',String(on));zoom.textContent=on?'全体表示':'拡大';};
  for(const [id,ext,mime] of [['exportPdf','pdf','application/pdf'],['exportDxf','dxf','application/dxf']]){
-  $(id).onclick=()=>{if(doc)download(new Blob([DrawingExport[ext](doc)],{type:mime}),'Diode-Circuit-Lab_'+(doc===hardware?hardware.type+'-DIY-9V':chosenSound?chosenSound.family+'-'+(chosenSound.index+1):'custom')+'_v'+C.VERSION+'.'+ext);};
+  $(id).onclick=()=>{
+   if(!doc)return;
+   const whole=Boolean(selectedPage?.width);
+   const data=whole?{...doc,pages:[selectedPage],parts:[],width:selectedPage.width,height:selectedPage.height}:doc;
+   const name=doc===hardware?hardware.type+'-DIY-9V':chosenSound?chosenSound.family+'-'+(chosenSound.index+1):'custom';
+   download(new Blob([DrawingExport[ext](data)],{type:mime}),'Diode-Circuit-Lab_'+name+(whole?'_overview':'')+'_v'+C.VERSION+'.'+ext);
+  };
  }
  closeOnOutside(dialog);
 }

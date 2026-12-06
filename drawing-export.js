@@ -45,7 +45,10 @@ const DrawingExport=(()=>{
     add('<< /Type /Pages /Count '+list.length+' /Kids ['+list.map((_,i)=>(4+2*i)+' 0 R').join(' ')+'] >>');
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
     list.forEach((page,i)=>{
-      const x=v=>n(22+v*.66),y=v=>n(510-v*.66);
+      // An overview is one larger vector page at the usual drawing scale.
+      const width=page.width?Math.ceil(50+page.width*.66):842;
+      const height=page.height?Math.ceil(159+page.height*.66):595;
+      const x=v=>n(22+v*.66),y=v=>n(height-85-v*.66);
       const stream=['0.11 0.17 0.20 RG','0.07 0.12 0.13 rg','0.9 w'];
       const text=(a,b,size,s)=>stream.push('BT /F1 '+n(size)+' Tf '+a+' '+b+' Td ('+literal(s)+') Tj ET');
       for(const s of page.shapes){
@@ -59,7 +62,7 @@ const DrawingExport=(()=>{
       }
       text(22,25,10,'Diode Circuit Lab v'+doc.version+'     |     '+(doc.label??'Signal model')+'     |     '+(i+1)+' / '+list.length);
       const content=stream.join('\n')+'\n',next=objects.length+2;
-      add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 3 0 R >> >> /Contents '+next+' 0 R >>');
+      add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+'] /Resources << /Font << /F1 3 0 R >> >> /Contents '+next+' 0 R >>');
       add('<< /Length '+content.length+' >>\nstream\n'+content+'endstream');
     });
     let out='%PDF-1.4\n';const positions=[0];
