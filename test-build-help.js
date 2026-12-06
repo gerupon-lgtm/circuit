@@ -90,7 +90,7 @@ async function test() {
     await tab('circuit').tap();
     assert.equal(await page.locator('[data-help="preset"]:visible').count(),1);
     await page.setViewportSize({width:320,height:480});
-    await open('preset','オーバードライブ');
+    await open('preset','帰還クリップOD');
     await outside();
     assert(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(errors,[]);
