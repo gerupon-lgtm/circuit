@@ -928,7 +928,10 @@ function setupDiagram(){
   paper.classList.toggle('whole-sheet',Boolean(page.width));
   svg.setAttribute('role','img');svg.setAttribute('aria-label',page.title);
   for(const [id,kind] of [['exportPdf','PDF'],['exportDxf','DXF']])
-   $(id).textContent=page.width?'一枚図の'+kind+'保存':kind+'保存';
+   $(id).textContent=page.width?page.tab+'の'+kind+'保存':kind+'保存';
+  $('diagramScope').textContent=doc===hardware
+   ?(page.width?'信号線を入力から出力までたどれます。':'同名の配線ラベルを結びます。')+' 線が交差しても接続点の●がなければ別の線です。GNDはアース、VREFは信号の中点です。固定値の製作例です。実機での動作確認は未実施です。'
+   :'試聴モデルの接続と部品値です。VREFは信号の基準電圧です。'+(hardware?'':' この回路の製作用図面は準備中です。');
   for(const s of page.shapes){
    const node=document.createElementNS(ns,{T:'text',O:'circle',L:'line'}[s.k]);
    const attrs=s.k==='T'?{x:s.x,y:s.y,'font-size':s.z,'font-family':'Arial, sans-serif',fill:'#172b32'}:
@@ -947,12 +950,12 @@ function setupDiagram(){
   $('diagramHardware').setAttribute('aria-pressed',String(hardwareMode));
   $('diagramModel').setAttribute('aria-pressed',String(!hardwareMode));
   $('diagramCaption').textContent=hardwareMode?hardware.name+' · 製作例（9V電池・挿入部品）':caption;
-  $('diagramScope').textContent=hardwareMode?'同名の配線ラベルを結びます。線が交差しても接続点の●がなければ別の線です。GNDはアース、VREFは信号の中点です。試聴設定に連動しない固定値の作例です。実機での動作確認は未実施です。':'試聴モデルの接続と部品値です。VREFは信号の基準電圧です。'+(hardware?'':' この回路の製作用図面は準備中です。');
   $('diagramSource').hidden=!hardwareMode||hardware.type!=='wah';
   $('partsSummary').textContent=hardwareMode?'部品・端子ごとの接続先':'パーツリスト';
   $('diagramPartDetails').textContent=hardwareMode?'端子と接続先':'役割・特性';
   const multi=model.multi;
-  drawingPages=[CircuitDrawing.overview(doc),...doc.pages];
+  const overview=hardwareMode?doc.wiring().page:CircuitDrawing.overview(doc);
+  drawingPages=[overview,...doc.pages];
   drawingPages.forEach((page,i)=>{
    const button=document.createElement('button'),scope=scopes[page.title.split('  /  ')[0]];
    button.textContent=page.tab??(page.title.endsWith('SD active tone')?'SDトーン段':page.title.endsWith('X100 dynamics and filters')?'圧縮とフィルター':page.title.endsWith('TS active tone')?(multi?scope+'・':'')+'TSトーン段':page.title.endsWith('Auto wah')?(multi?scope+'・':'')+'ワウ検出・音声経路':page.title==='Signal routing'?'信号の流れ':scope+'図');
@@ -965,7 +968,7 @@ function setupDiagram(){
    }
    $('partsRows').append(tr);
   }
-  display(1);
+  display(hardwareMode?0:1);
  }
  $('wahSourceLink').href=HardwareSchematic.source;
  $('diagramHardware').onclick=()=>showDiagram(true);

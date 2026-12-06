@@ -4,9 +4,64 @@ const drawing=require('./schematic');
 const hardware=require('./hardware-schematic');
 const exporter=require('./drawing-export');
 
+
+function verifyWiring(doc){
+ const {page,pins,wires,labels}=doc.wiring();
+ const key=(x,y)=>x+','+y;
+ const contains=([x,y,a,b],px,py)=>x===a
+  ?px===x&&py>=Math.min(y,b)&&py<=Math.max(y,b)
+  :py===y&&px>=Math.min(x,a)&&px<=Math.max(x,a);
+ assert.deepEqual([...pins.keys()].sort(),doc.parts.map(p=>p.ref).sort());
+ const nets=new Map();
+ for(const [ref,ends] of pins)for(const p of ends){
+  const at=key(p.x,p.y);
+  const segments=wires.get(p.net);
+  assert(segments?.some(e=>contains(e,p.x,p.y)),doc.type+' open pin '+ref);
+  for(const [net,other] of wires)if(net!==p.net){
+   assert(!other.some(e=>contains(e,p.x,p.y)),doc.type+' wrong net at '+ref+' '+at);
+  }
+  const own=nets.get(p.net)??new Set();
+  own.add(at);nets.set(p.net,own);
+ }
+ for(const [net,segments] of wires){
+  const graph=new Map();
+  function link(a,b){
+   if(!graph.has(a))graph.set(a,[]);
+   graph.get(a).push(b);
+  }
+  for(const [x,y,a,b] of segments){link(key(x,y),key(a,b));link(key(a,b),key(x,y));}
+  for(const [at,neighbors] of graph){
+   const [x,y]=at.split(',').map(Number);
+   const straight=neighbors.length===2&&(neighbors.every(k=>k.split(',')[0]===String(x))
+    ||neighbors.every(k=>k.split(',')[1]===String(y)));
+   if(!straight)for(const [other,otherSegments] of wires)if(net!==other){
+    assert(!otherSegments.some(e=>contains(e,x,y)),doc.type+' ambiguous junction '+net+' at '+at);
+   }
+  }
+  for(const [at,label] of labels)if(label.net===net){
+   assert(graph.has(at),doc.type+' floating label '+at);
+   link(at,net);link(net,at);
+  }
+  const terminals=nets.get(net);
+  const pending=[...terminals].slice(0,1),visited=new Set();
+  while(pending.length){
+   const next=pending.pop();
+   if(visited.has(next))continue;
+   visited.add(next);
+   pending.push(...graph.get(next));
+  }
+  assert([...terminals].every(at=>visited.has(at)),doc.type+' disconnected '+net);
+ }
+ assert(page.shapes.every(s=>s.x>=0&&s.x<=page.width&&s.y>=0&&s.y<=page.height));
+ const exportDoc={...doc,pages:[page],parts:[],width:page.width,height:page.height};
+ assert.match(exporter.pdf(exportDoc),/\/Count 1\b/);
+ assert.match(exporter.dxf(exportDoc),/3PDT/);
+}
+
 const documents=Object.fromEntries(['passive','amp','feedback','post','ts9','sd1','rat','wah','multi','multi-lead']
  .map(type=>[type,hardware.create(drawing,'0.17.0',type)]));
 for(const [type,doc] of Object.entries(documents)){
+ verifyWiring(doc);
  const refs=new Map(doc.parts.map(part=>[part.ref,part.details]));
  assert.equal(refs.size,doc.parts.length,type);
  const nets=new Map();
@@ -88,4 +143,4 @@ assert.equal(value('C_M_HP'),leadPreset.bands[1].postC);
 assert.equal(value('C_H_HP'),leadPreset.bands[2].postC);
 assert.equal(1000*value('R_HI_LP'),leadPreset.bands[2].preR);
 assert.equal(value('C_HI_LP'),leadPreset.bands[2].preC);
-console.log('PASS '+Object.keys(documents).length+' DIY figures and exports, connected terminals, jack/bypass, op-amp supplies, diode polarity and crossover topology');
+console.log('PASS '+Object.keys(documents).length+' DIY wired schematics and exports, connected terminals, jack/bypass, op-amp supplies, diode polarity and crossover topology');

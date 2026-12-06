@@ -20,14 +20,12 @@ const CircuitDrawing = (() => {
   // reference designators verbatim preserves the existing wiring cross-references.
   function overview(doc){
     const source=doc.pages.slice().sort((a,b)=>Number(b.title==='Signal routing')-Number(a.title==='Signal routing'));
-    const page=sheet((doc.name?'Complete DIY wiring':'Complete signal model')+'  /  Diode Circuit Lab');
-    page.tab='一枚図';
+    const page=sheet('Signal model sheets  /  Diode Circuit Lab');
+    page.tab='図面一覧';
     const columns=Math.min(2,source.length),margin=24,gap=24,top=105;
     page.width=2*margin+columns*doc.width+(columns-1)*gap;
     page.height=top+Math.ceil(source.length/columns)*(doc.height+gap);
-    page.txt(30,73,doc.name
-      ?'Matching net labels connect. A repeated component reference refers to the same part.'
-      :'Follow Signal routing, then the circuit and output stages. See each section for component values.',18);
+    page.txt(30,73,'Follow Signal routing, then the circuit and output stages. See each section for component values.',18);
     source.forEach((section,i)=>{
       const dx=margin+(i%columns)*(doc.width+gap),dy=top+Math.floor(i/columns)*(doc.height+gap);
       page.box(dx,dy,doc.width,doc.height);

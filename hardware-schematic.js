@@ -612,6 +612,7 @@ const HardwareSchematic = (() => {
   txt(30,626,'Connector names and component refs match the terminal sheets. U1 pin 8 = VCC, pin 4 = GND.',15);
   return page;
  }
+ const wired=typeof module==='object'?require('./wired-schematic'):WiredSchematic;
  function create(drawing,version,type='wah'){
   const reference=type==='wah';
   const pagesData=reference?wahPages:type==='multi-lead'?midLeadPages():type==='multi'?multiPages():type==='sd1'?sdPages():singlePages(type);
@@ -637,7 +638,8 @@ const HardwareSchematic = (() => {
    const schematic=gainSchematic(drawing,type,pagesData);
    if(schematic)pages.unshift(schematic);
   }
-  return {pages,parts,width:drawing.width,height:drawing.height,version,name,type,label:'DIY wiring reference / Bench test pending'};
+  const wiring=()=>wired.create(drawing,title,type,pagesData.flatMap(section=>section.rows),terminals);
+  return {pages,parts,wiring,width:drawing.width,height:drawing.height,version,name,type,label:'DIY wiring reference / Bench test pending'};
  }
  return {create,source};
 })();
