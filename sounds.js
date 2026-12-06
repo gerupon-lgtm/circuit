@@ -71,7 +71,7 @@ const FactorySounds = (() => {
     if (family !== 'multi') return single(family,variation);
     const settings = [
       [['clean',{bypass:true}],['od',{pair:'ge',rf:100000}],['dist',{pair:'red'}]],
-      [['clean',{bypass:true,mixDb:5,driveMode:'fixed'}],['od',{rf:220000,cgNF:1000,mixDb:-10,pos:['si','si'],neg:['ge'],postTone:'hp',postC:39,driveMode:'linear100k'}],['dist',{rf:47000,cgNF:1000,mixDb:-12,preTone:'lp',preC:3.9,postTone:'hp',postC:10,driveMode:'fixed'}]],
+      [['clean',{bypass:true,mixDb:5,driveMode:'fixed'}],['od',{rf:220000,rg:2700,cgNF:1800,cfPF:1000,mixDb:-14,pos:['si','si'],neg:['ge'],postTone:'hp',postC:39,driveMode:'linear100k'}],['dist',{rf:47000,cgNF:1000,mixDb:-12,preTone:'lp',preC:3.9,postTone:'hp',postC:10,driveMode:'fixed'}]],
       [['dist',{}],['dist',{pos:['ge','si'],neg:['si']}],['dist',{pair:'red'}]]
     ][index];
     const bands = settings.map(([family,values]) => ({

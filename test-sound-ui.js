@@ -267,7 +267,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await id('rf').inputValue(),'47000');
   assert.equal(await id('bandDriveMode').inputValue(),'fixed');
   await id('bandSelect').selectOption('1');
-  assert.equal(await id('bandMix').inputValue(),'-10');
+  assert.equal(await id('bandMix').inputValue(),'-14');
   assert.equal(await id('bandLimit').isChecked(),false);
   assert.equal(await id('postTone').inputValue(),'hp');
   assert.equal(await id('postC').inputValue(),'39');

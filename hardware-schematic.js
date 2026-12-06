@@ -342,6 +342,9 @@ const HardwareSchematic = (() => {
           'High-band gain is fixed. DRIVE controls the mid band.'],
    rows:drive.rows.splice(drive.rows.findIndex(row=>row[0]==='U4B')),
   };
+  drive.rows.find(row=>row[0]==='R_MG')[1]='2.7 kOhm';
+  drive.rows.find(row=>row[0]==='C_MG')[1]='1.8 uF film / bipolar';
+  drive.rows.push(['C_MF','1 nF film','cap','MID_WET','MID_INV']);
   const feedback=drive.rows.find(row=>row[0]==='R_MF');
   feedback[1]='170 kOhm';feedback[4]='MID_DRIVE';
   drive.rows.push(['VR_M','100 kOhm B / DRIVE','pot','MID_DRIVE','MID_WET','MID_WET']);
@@ -363,15 +366,15 @@ const HardwareSchematic = (() => {
     ['U6B',dualAmp,'ampB','HIGH_HP','HIGH_MIX','HIGH_MIX'],
    ],
   };
-  mix.notes=['The summing resistors set the nominal mix: LOW +5 dB, MID -10 dB, HIGH -12 dB.',
+  mix.notes=['The summing resistors set the nominal mix: LOW +5 dB, MID -14 dB, HIGH -12 dB.',
              'The output amplifier clips if the sum exceeds its available headroom.'];
   mix.rows.splice(0,8,
    ['R_SL','47.5 kOhm 1%','r','LP_LO','SUM_PLUS'],
-   ['R_SM','267 kOhm 1%','r','MID_MIX','SUM_PLUS'],
+   ['R_SM','422 kOhm 1%','r','MID_MIX','SUM_PLUS'],
    ['R_SH','340 kOhm 1%','r','HIGH_MIX','SUM_PLUS'],
    ['U5B',dualAmp,'ampB','SUM_PLUS','SUM_OUT','SUM_MINUS'],
    ['R_SG','100 kOhm 1%','r','SUM_MINUS','VREF'],
-   ['R_SF','135 kOhm 1%','r','SUM_MINUS','SUM_OUT']);
+   ['R_SF','124 kOhm 1%','r','SUM_MINUS','SUM_OUT']);
   pages.splice(3,0,high,filters);
   return [...pages,...powerPages(['U1','U2','U3','U4','U5','U6'],true),caseWiring];
  }

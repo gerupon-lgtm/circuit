@@ -71,6 +71,11 @@ assert.equal(lead.VR_M,'1 = MID_DRIVE / 3 = MID_WET / 2 W = MID_WET');
 assert.equal(lead.R_MF,'1 = MID_INV / 2 = MID_DRIVE');
 assert.equal(1000*(value('R_MF')+value('VR_M')/2),leadPreset.bands[1].rf);
 assert.equal(1000*value('R_HF'),leadPreset.bands[2].rf);
+assert.equal(1000*value('R_MG'),leadPreset.bands[1].rg);
+assert.equal(1000*value('C_MG'),leadPreset.bands[1].cgNF);
+assert.equal(1000*value('C_MF'),leadPreset.bands[1].cfPF);
+assert.equal(lead.C_MF,'1 = MID_WET / 2 = MID_INV');
+
 
 const r=['R_SL','R_SM','R_SH'].map(value);
 const total=r.reduce((sum,resistance)=>sum+1/resistance,0);

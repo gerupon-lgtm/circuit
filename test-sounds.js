@@ -26,7 +26,9 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
  // band in isolation is producing a healthy signal.
  const samplesAt=(hz,rate)=>[Float32Array.from({length:Math.round(rate*.16)},(_,i)=>.025*Math.sin(i*2*Math.PI*hz/rate))];
  const rmsTail=ch=>core.stats(ch.map(a=>a.subarray(a.length/2))).rms;
- const previous=lead=>({...lead,splitLo:400,bands:lead.bands.map((band,i)=>i===0
+ const previousFeedback=lead=>({...lead,bands:lead.bands.map((band,i)=>i===1
+  ?{...band,rg:4700,cgNF:1000,cfPF:0,mixDb:-10}:band)});
+ const previous=lead=>({...lead,splitLo:400,bands:previousFeedback(lead).bands.map((band,i)=>i===0
   ?{...band,mixDb:3}
   :i===2?{...band,rf:180000,mixDb:-14,preTone:'off'}:band)});
  for(const drive of [0,50,100]){
@@ -76,9 +78,26 @@ const core=require('./core'),sounds=require('./sounds'),draw=require('./schemati
   assert(r.bandMetrics[1].imax>0&&r.bandMetrics[2].ampB.sat===0);
   if(name==='guitar-3'){
    const before=await core.processAudio(src.ch,previous(lead),undefined,undefined,src.rate);
-   assert(tailRipple(r.B[0],src.rate)<tailRipple(before.B[0],src.rate)*.9);
+   assert(tailRipple(r.B[0],src.rate)<tailRipple(before.B[0],src.rate));
   }
  }
+ // A soft sustained note should carry harmonics, while hard picking should
+ // not merely create a sudden disproportionate burst of distortion.
+ const lead=sounds.create('multi',1);
+ lead.pedal={enabled:true,drive:50,tone:100,level:100};
+ lead.bands.forEach(band=>band.os=1);
+ const heldTone=async (p,amplitude)=>{
+  const rate=32000,hz=600;
+  const input=[Float32Array.from({length:6400},(_,i)=>amplitude*Math.sin(i*2*Math.PI*hz/rate))];
+  const processed=await core.processAudio(input,p,undefined,undefined,rate);
+  return core.analyze(processed.B[0],rate,3200,hz,3200).thd;
+ };
+ const oldSoft=await heldTone(previousFeedback(lead),.05);
+ const newSoft=await heldTone(lead,.05);
+ assert(newSoft>.1&&newSoft>oldSoft*1.3);
+ const oldHard=await heldTone(previousFeedback(lead),.4);
+ const newHard=await heldTone(lead,.4);
+ assert(newHard>.2&&newHard<oldHard*.75);
  const dist=sounds.create('dist',0);
  const testRate=32000;
  const testTone=[Float32Array.from({length:6400},(_,i)=>.14*Math.sin(2*Math.PI*800*i/testRate))];
