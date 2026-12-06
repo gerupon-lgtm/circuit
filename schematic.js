@@ -45,7 +45,8 @@ const CircuitDrawing = (() => {
       parts.push({ref,value,scope,role,details});return ref;
     }
     const activePedal=params.pedal?.enabled, pedal=params.pedal;
-    const cabName=params.cabinet==='open112'?'Open-back 1x12 style':'Closed-back 4x12 style';
+    const cabName=core.CABINET_REFERENCES[params.cabinet]?.name
+      ?? (params.cabinet==='open112'?'Open-back 1x12 style':'Closed-back 4x12 style');
     const commonTone=activePedal&&(multi||!['rat','ts9','wah','sd1'].includes(effective.topology))?core.pedalToneR(pedal.tone,pedal.toneR):0;
     const extraPages=[];
     function symbols(page,scope,labelClearance=0){

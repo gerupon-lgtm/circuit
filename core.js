@@ -1,6 +1,6 @@
-/* Diode Circuit Lab v0.19.9 | independent offline DSP */
+/* Diode Circuit Lab v0.20.0 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.19.9', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.20.0', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const XDRIVE=Object.freeze({highPassR:470000,highPassC:2.7,lowPassR:15000,lowPassC:4.7,fixedFeedback:68000,drivePot:500000});
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -216,22 +216,87 @@ const CABINET_MODELS={
  closed412:{highPass:85,bodyLow:185,bodyHigh:430,bodyGain:.6,presenceLow:1800,presenceHigh:4200,presenceGain:.14,cone:5600,rolloff:7200},
  open112:{highPass:115,bodyLow:190,bodyHigh:390,bodyGain:.25,presenceLow:1400,presenceHigh:4200,presenceGain:.23,cone:6200,rolloff:8500}
 };
+// Independent magnitude fits to the linked analog reference curves.
+const CABINET_REFERENCES={
+ condor:{label:'Condor風',name:'Condor 4x10 style',sections:[
+  ['hp2',81,1.242], ['peak',412,0.768,-9.6], ['peak',3584,0.428,12.22], ['lp2',3689,1.097], ['lp2',5075,0.344]
+ ]},
+ bulldog:{label:'Bulldog風',name:'Bulldog style',sections:[
+  ['hp2',108,1.589], ['peak',4016,1.159,13.99], ['lp2',9800,0.34], ['lp2',12000,0.341]
+ ]},
+ redbox:{label:'Red Box風',name:'Red Box style',sections:[
+  ['hp1',300], ['peak',254,0.34,20.0], ['lp2',2569,2.311], ['lp2',4816,3.343], ['peak',9215,6.791,-24.0]
+ ]},
+ triamp:{label:'TriAmp風',name:'TriAmp Slave Out style',sections:[
+  ['lp2',4319,1.565], ['lp2',5779,1.03]
+ ]},
+ jmp1:{label:'JMP-1風',name:'JMP-1 cab out style',sections:[
+  ['hp2',109,1.043], ['peak',126,2.262,3.87], ['peak',4294,0.34,14.93], ['lp2',2352,0.42], ['lp2',4943,1.137]
+ ]},
+ lxhFender:{label:'Fender風',name:'LXH2 Fender style',sections:[
+  ['peak',20,1.852,-1.33], ['peak',635,1.812,-4.35], ['peak',1761,0.912,2.74], ['lp2',6139,1.008], ['lp2',3656,0.34], ['lp2',15188,1.487]
+ ]},
+ lxhMarshall:{label:'Marshall風',name:'LXH2 Marshall style',sections:[
+  ['peak',16,0.957,-7.82], ['peak',60,2.717,0.56], ['peak',269,0.82,-6.4], ['peak',891,2.995,-13.36], ['peak',1836,5.613,-13.1], ['peak',3681,1.774,-9.25], ['peak',8754,0.562,-18.85], ['lp2',3670,1.043], ['lp2',9331,11.918], ['lp2',5434,1.841]
+ ]},
+ multicab:{label:'Multicab風',name:'Toshi Multicab style',sections:[
+  ['hp2',67,0.444], ['hp2',28,0.512], ['peak',69,0.683,12.81], ['peak',478,0.633,-1.15], ['peak',2605,0.846,9.89], ['lp2',3751,1.638], ['lp2',7699,0.34], ['lp2',13000,0.34]
+ ]},
+};
+function legacyCabinetStage(model,rate){
+ const cone=rcStage(model.cone,rate),rolloff=rcStage(model.rolloff,rate),highPass=rcStage(model.highPass,rate,true);
+ const bodyLowPass=rcStage(model.bodyHigh,rate),bodyHighPass=rcStage(model.bodyLow,rate,true);
+ const presenceLowPass=rcStage(model.presenceHigh,rate),presenceHighPass=rcStage(model.presenceLow,rate,true);
+ return input=>{
+  const x=highPass(input);
+  const body=model.bodyGain*bodyHighPass(bodyLowPass(x));
+  const presence=model.presenceGain*presenceHighPass(presenceLowPass(x));
+  return rolloff(cone(x+body+presence));
+ };
+}
+function cabinetSection([kind,hz,q,gainDb],rate){
+ const k=Math.tan(Math.PI*Math.min(hz,rate*.45)/rate);
+ if(kind==='hp1'){
+  const b=1/(1+k);
+  return [b,-b,0,(k-1)*b,0];
+ }
+ const k2=k*k, damping=k/q, peak=kind==='peak';
+ const amplitude=peak?10**(gainDb/40):1, d=damping/amplitude;
+ const a0=1+d+k2, a1=2*(k2-1)/a0, a2=(1-d+k2)/a0;
+ if(peak)return [(1+damping*amplitude+k2)/a0,a1,(1-damping*amplitude+k2)/a0,a1,a2];
+ if(kind==='hp2')return [1/a0,-2/a0,1/a0,a1,a2];
+ return [k2/a0,2*k2/a0,k2/a0,a1,a2];
+}
+function referenceCabinetStage(sections,rate){
+ const coefficients=sections.map(section=>cabinetSection(section,rate));
+ const w=2*Math.PI*1000/rate, c1=Math.cos(w),s1=Math.sin(w),c2=Math.cos(2*w),s2=Math.sin(2*w);
+ const magnitude=(a,b,c)=>Math.hypot(a+b*c1+c*c2,b*s1+c*s2);
+ // Match the reference profiles at 1 kHz without changing any existing preset's gain.
+ const gain=coefficients.reduce((scale,[b0,b1,b2,a1,a2])=>scale*magnitude(1,a1,a2)/magnitude(b0,b1,b2),1);
+ const stages=coefficients.map(([b0,b1,b2,a1,a2])=>{
+  let s1=0,s2=0;
+  return x=>{
+   const y=b0*x+s1;
+   s1=b1*x-a1*y+s2;
+   s2=b2*x-a2*y;
+   return y;
+  };
+ });
+ return input=>{
+  let sample=input;
+  for(const stage of stages)sample=stage(sample);
+  return gain*sample;
+ };
+}
 // Independent filter state per channel; preserve the original length for export.
-async function cabinetAudio(ch,model,rate,yieldFn){
+async function cabinetAudio(ch,makeStage,yieldFn){
  const output=[];
  for(const input of ch){
-  const cone=rcStage(model.cone,rate),rolloff=rcStage(model.rolloff,rate),highPass=rcStage(model.highPass,rate,true);
-  const bodyLowPass=rcStage(model.bodyHigh,rate),bodyHighPass=rcStage(model.bodyLow,rate,true);
-  const presenceLowPass=rcStage(model.presenceHigh,rate),presenceHighPass=rcStage(model.presenceLow,rate,true);
+  const filter=makeStage();
   const samples=new Float32Array(input.length);
   for(let start=0;start<input.length;start+=32768){
    const end=Math.min(start+32768,input.length);
-   for(let i=start;i<end;i++){
-    const x=highPass(input[i]);
-    const body=model.bodyGain*bodyHighPass(bodyLowPass(x));
-    const presence=model.presenceGain*presenceHighPass(presenceLowPass(x));
-    samples[i]=rolloff(cone(x+body+presence));
-   }
+   for(let i=start;i<end;i++)samples[i]=filter(input[i]);
    await yieldFn();
   }
   output.push(samples);
@@ -360,15 +425,17 @@ async function processAudio(ch,p,progress=()=>{},yieldFn=()=>Promise.resolve(),r
  const {cabinet,...withoutCabinet}=p;
  if(cabinet){
   const name=cabinet===true?'closed412':cabinet;
-  if(!Object.hasOwn(CABINET_MODELS,name))throw Error('キャビネットの種類が不正です');
-  const model=CABINET_MODELS[name];
+  const legacy=Object.hasOwn(CABINET_MODELS,name), referenced=Object.hasOwn(CABINET_REFERENCES,name);
+  if(!legacy&&!referenced)throw Error('キャビネットの種類が不正です');
+  const makeStage=legacy?()=>legacyCabinetStage(CABINET_MODELS[name],rate)
+    :()=>referenceCabinetStage(CABINET_REFERENCES[name].sections,rate);
   const skipCabinet=band=>band.topology==='x100'?{...band,skipInternalCabinet:true}:band;
   const settings=withoutCabinet.bands?{...withoutCabinet,bands:withoutCabinet.bands.map(skipCabinet)}:skipCabinet(withoutCabinet);
   const result=await processAudio(ch,settings,v=>progress(v*.95),yieldFn,rate);
   const raw=result.pedalRaw??result;
-  const A=await cabinetAudio(raw.A,model,rate,yieldFn);
-  const B=await cabinetAudio(raw.B,model,rate,yieldFn);
-  const dry=await cabinetAudio(result.dry??ch,model,rate,yieldFn);
+  const A=await cabinetAudio(raw.A,makeStage,yieldFn);
+  const B=await cabinetAudio(raw.B,makeStage,yieldFn);
+  const dry=await cabinetAudio(result.dry??ch,makeStage,yieldFn);
   progress(1);
   if(!result.pedalRaw)return {...result,params:p,A,B,dry};
   const level=100*outputGain(p.pedal);
@@ -462,5 +529,5 @@ function bypassMatch(dry,wet){
  const safe=peak>.98?.98/peak:1;
  return {dryGain,wetGain,safe,matched};
 }
-const api={tsToneRatio,outputGain,unityPosition,bypassMatch,pedalEffective,pedalToneR,pedalScale,splitBands,validateBands,toneCutoff,rcFilter,part,stringModel,VERSION,DEFAULTS,XDRIVE,FIG3,A25,DIODES,OPAMPS,PRESETS,powerInfo,circuit,validate,model,lut,stats,filters,processAudio,parseWav,wav,demo,analyze};if(typeof module!=='undefined')module.exports=api;else root.DiodeCore=api;
+const api={tsToneRatio,outputGain,unityPosition,bypassMatch,pedalEffective,pedalToneR,pedalScale,splitBands,validateBands,toneCutoff,rcFilter,part,stringModel,VERSION,DEFAULTS,XDRIVE,FIG3,A25,DIODES,OPAMPS,PRESETS,CABINET_REFERENCES,powerInfo,circuit,validate,model,lut,stats,filters,processAudio,parseWav,wav,demo,analyze};if(typeof module!=='undefined')module.exports=api;else root.DiodeCore=api;
 })(globalThis);

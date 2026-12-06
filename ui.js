@@ -571,6 +571,10 @@ function renderOverview(){
  $('blockError').textContent=$('overviewError').textContent;
  for(const button of $('buildOverview').querySelectorAll('[data-block]'))button.disabled=busy;
 }
+const cabinetReferenceGroup=document.createElement('optgroup');
+cabinetReferenceGroup.label='資料に基づく試聴モデル';
+for(const [id,{label}] of Object.entries(C.CABINET_REFERENCES))cabinetReferenceGroup.append(new Option(label,id));
+$('cabinetType').append(cabinetReferenceGroup);
 $('cabinetToggle').onclick=()=>{
  cabinetEnabled=!cabinetEnabled;
  $('cabinetToggle').setAttribute('aria-pressed',String(cabinetEnabled));

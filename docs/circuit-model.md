@@ -8,7 +8,7 @@ LM308の特性は試聴用近似値（1 MHz、0.3 V/µs、100 dB）です。電�
 
 参考 [RAT2実測記事](https://www.jazzcaster.com/pedal/proco-rat2-measurement-results/) ／ [LM308製品情報](https://www.analog.com/en/products/lm308.html)
 
-対象は v0.19.9 です。BUILDの抵抗や部品定数が回路の基準値になり、PLAYのツマミから試聴時の実効値を求めます。このため、同じプリセットでも、どちら向きにどのダイオードを挿したか、電源を何Vにしたかで結果が変わります。計算式・部品カタログ・プリセットの実装は [core.js](../core.js) にあります。
+対象は v0.20.0 です。BUILDの抵抗や部品定数が回路の基準値になり、PLAYのツマミから試聴時の実効値を求めます。このため、同じプリセットでも、どちら向きにどのダイオードを挿したか、電源を何Vにしたかで結果が変わります。計算式・部品カタログ・プリセットの実装は [core.js](../core.js) にあります。
 
 ## 回路プリセット
 
@@ -39,6 +39,21 @@ V/FSは、デジタル信号の振幅1を回路上の何Vとして扱うかを�
 ## 共通キャビネット
 
 出力側の任意のデジタル段です。85 Hzの高域通過、185〜430 Hz付近の補強、1.8〜4.2 kHz付近の穏やかな補強、5.6 kHzと7.2 kHzの低域通過を組み合わせた密閉4×12風の近似です。開放1×12風は115 Hzの高域通過、低中域の補強を弱めた設定、1.4〜4.2 kHz付近の補強、6.2 kHzと8.5 kHzの低域通過を組み合わせます。どちらも実測IRは使っていません。試聴・A/B・WAVに共通です。X100風の内蔵キャビネット段は、共通キャビネットがONの間は外します。
+
+
+### 資料に基づく試聴モデル
+
+比較用の8種類は、参照グラフの振幅特性を読み取り、複数のデジタルフィルターで近似しました。出力は1 kHzで入力と同じになるようにそろえています。グラフの絶対レベル、実機の位相や部品のばらつき、Condorの入力段が高レベルで加える歪みはモデルに含めていません。8種類は既存キャビと同じ出力段で選択できます。
+
+| 表示名 | 参照した特性 |
+|---|---|
+| Condor風 | Jensen P10Rから4×10を想定したCondorのカーブ。約400 Hzに谷があり、約3 kHzに山があります。[runoffgroove](https://runoffgroove.com/condor.html) |
+| Bulldog風 | Condorと同じグラフに掲載されたBulldogのカーブ。中域の谷が浅く、高域の減衰はCondorより緩やかです。[runoffgroove](https://runoffgroove.com/condor.html) |
+| Red Box風 | HexeFXに掲載のRed Boxカーブを近似。低域の絞りと高域の落ち方を使っています。Nogstudioの改造機の特性には合わせていません。[HexeFX](https://www.hexefx.com/diy/tech/cabsims)・[Nogstudio](https://nogstudio.blog.fc2.com/blog-entry-18.html) |
+| TriAmp風 | Hughes & Kettner TriAmpのSlave Outで、約4 kHzの山から急に落ちるカーブ。[HexeFX](https://www.hexefx.com/diy/tech/cabsims) |
+| JMP-1風 | Marshall JMP-1のキャビ出力のカーブ。[HexeFX](https://www.hexefx.com/diy/tech/cabsims)・[回路の参照先](https://stompboxschematics.com/circuits/marshall-jmp-cabsim-project-by-implex/) |
+| Fender風・Marshall風 | HexeFX掲載のLXH2による2種類のカーブ。Fender風は中域の谷、Marshall風は複数の谷を近似しています。[HexeFX](https://www.hexefx.com/diy/tech/cabsims) |
+| Multicab風 | Toshi製作のアナログ機で、比較グラフに掲載された青線の実測特性。比較先のMOOERの赤線は使用していません。[TOSHI MUSIC STATION](https://toshi.life.coocan.jp/review/en_diy_cabinetsim.html) |
 
 ## どこで音が変わるか
 

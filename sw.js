@@ -1,6 +1,6 @@
 // Each deployment has its own complete offline copy.
-const release = '20261206-199';
-const version = '0.19.9';
+const release = '20261206-200';
+const version = '0.20.0';
 const scope = self.registration.scope;
 const cachePrefix = 'diode-circuit-lab:' + scope + ':';
 const cacheName = cachePrefix + release;

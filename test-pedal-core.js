@@ -96,3 +96,29 @@ const cfg={...C.DEFAULTS,...C.PRESETS.od,os:1,branches:{pos:[C.part()],neg:[C.pa
  assert(C.stats(input).peak>.11);
  console.log('PASS shared cabinet on bypass and A/B, X100 substitution, stereo, 3-band mix and output levels');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Published curves provide different reference shapes while sharing 1 kHz gain.
+(async()=>{
+ const models=Object.keys(C.CABINET_REFERENCES);
+ const response=async(name,hz,rate=48000)=>{
+  const input=Float32Array.from({length:rate/5},(_,i)=>.1*Math.sin(2*Math.PI*hz*i/rate));
+  const result=await C.processAudio([input,new Float32Array(input.length)],{...cfg,cabinet:name},undefined,undefined,rate);
+  assert.equal(result.dry[0].length,input.length);
+  assert(result.dry[0].every(Number.isFinite));
+  assert(result.dry[1].every(sample=>sample===0));
+  const start=rate/10;
+  return 20*Math.log10(C.stats([result.dry[0].slice(start)]).rms/C.stats([input.slice(start)]).rms);
+ };
+ const shapes=await Promise.all(models.map(async name=>{
+  const values=await Promise.all([response(name,90),response(name,400),response(name,3000),response(name,6000)]);
+  for(const rate of [8000,32000,48000,192000])assert(Math.abs(await response(name,1000,rate))<.01,name);
+  return [name,values];
+ }));
+ const curves=Object.fromEntries(shapes);
+ assert.equal(new Set(shapes.map(([,curve])=>curve.map(db=>db.toFixed(1)).join('/'))).size,models.length);
+ assert(curves.condor[1]<curves.bulldog[1]-6,'Condor valley near 400 Hz');
+ assert(curves.condor[3]<curves.bulldog[3]-4,'Condor sharper upper slope');
+ assert(curves.redbox[0]<curves.triamp[0]-6,'Red Box removes more low end');
+ assert(curves.multicab[2]>curves.jmp1[2]+4,'Multicab upper-mid peak');
+ console.log('PASS eight distinct reference cabinet responses, sample-rate normalization and stereo isolation');
+})().catch(e=>{console.error(e);process.exitCode=1;});
