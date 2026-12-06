@@ -1,5 +1,5 @@
 (()=>{'use strict';const C=DiodeCore,$=id=>document.getElementById(id),keys=['r','vfs','drive','os','rg','rf','supply','headroom','gbw','slew','a0db','preR','preC','postR','postC','cfPF','cgNF'], selectors=['topology','diode','opamp','preset','supplyMode','preTone','postTone','tsTaper'],modes=['dry','A','B'],colors=['#aabac9','#f2ae73','#55d4c3'];let input=null,result=null,filename='demo-sine',demoKind='sine',busy=false,dirty=false,analysis=null,analysisState=null,mode='dry',ctx=null,voice=null,buffers=null,playing=false,startTime=0,startOffset=0,offset=0,raf=0,reference=null,branches={pos:[C.part()],neg:[C.part()]};
-let outputAudition=false;
+let outputAudition=false,paused=false;
 let cabinetEnabled=false;
 let sampleTicket=0,lastSampleGroup='guitar';
 const sampleMenu=new Map();
@@ -366,8 +366,8 @@ function crossfadePlayback(){
  for(const source of previous.sources)source.stop(next.fadeEnd+.003);
  voice=next;
 }
-function pause(){if(playing){offset=position();teardown();renderClock();dockRefresh();}}
-function stop(){teardown();offset=0;renderClock();dockRefresh();}
+function pause(){if(playing){offset=position();teardown();paused=true;renderClock();dockRefresh();}}
+function stop(){teardown();paused=false;offset=0;renderClock();dockRefresh();}
 async function play(){
  if(playing){pause();return;}
  if(!result||dirty||busy)return;
@@ -379,7 +379,7 @@ async function play(){
   if(offset>=duration())offset=0;
   startOffset=offset;startTime=ctx.currentTime+.025;
   startVoice(voice,startTime,startOffset,.012);
-  playing=true;tick();dockRefresh();
+  paused=false;playing=true;tick();dockRefresh();
  }catch(e){teardown();$('listenStatus').textContent='再生エラー: '+e.message;}
 }
 $('play').onclick=play;$('stop').onclick=stopTransport;$('match').onchange=applyGains;$('pedalMatch').onchange=()=>{applyGains();pedalRefresh();};$('loop').onchange=()=>{if(playing){pause();play();}};$('seek').oninput=()=>{let t=Number($('seek').value),was=playing;pause();offset=t;renderClock();if(was)play();};
@@ -575,6 +575,7 @@ $('cabinetToggle').onclick=()=>{
  cabinetEnabled=!cabinetEnabled;
  $('cabinetToggle').setAttribute('aria-pressed',String(cabinetEnabled));
  $('cabinetToggle').textContent=cabinetEnabled?'キャビ ON':'キャビ OFF';
+ $('cabinetType').hidden=!cabinetEnabled;
  renderOverview();
  scheduleRender();
 };
@@ -593,10 +594,25 @@ function dockRefresh(){
  $('stop').disabled=!input;$('play').disabled=!playing&&(!result||busy||dirty);$('run').disabled=busy||!input;
  $('pedalApply').disabled=busy||!input;$('dockSample').disabled=busy;
  for(const id of ['run','pedalApply'])$(id).classList.toggle('needs-update',dirty&&!busy);
- const status=$('status').textContent,state=busy?(status.startsWith('オフライン')?status.replace('オフライン処理中…','処理中'):'処理中'):status.startsWith('処理失敗')||status.startsWith('読込失敗')?status:dirty?(renderDue?'設定の反映待ち…':'設定変更・音更新が必要'):playing?'再生中 · '+(mode==='dry'?(result?.params.cabinet?'バイパス＋キャビ':'原音'):mode):result?'更新済み · '+(mode==='dry'?(result?.params.cabinet?'バイパス＋キャビ':'原音'):mode):'準備中';
- $('dockState').textContent=state;$('dockState').title=status;$('dockState').classList.toggle('warn',dirty&&!busy);
+ const status=$('status').textContent;
+ const failure=status.startsWith('処理失敗')||status.startsWith('読込失敗');
+ let state='';
+ if(busy)state=playing?'旧設定で再生中':'処理中';
+ else if(failure)state=status.split(':',1)[0];
+ else if(dirty)state=renderDue?'反映待ち':'音更新が必要';
+ else if(!result)state='準備中';
+ const notice=$('dockState');
+ if(notice.textContent!==state)notice.textContent=state;
+ notice.title=state?status:'';
+ notice.classList.toggle('warn',failure||(dirty&&!busy));
 }
-function dockClock(){const stamp=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;$('dockClock').textContent=stamp(position())+' / '+stamp(duration());}
+function dockClock(){
+ const clock=$('dockClock');
+ clock.hidden=!playing&&!paused;
+ if(clock.hidden)return;
+ const stamp=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+ clock.textContent=stamp(position())+' / '+stamp(duration());
+}
 function showSampleGroup(group){
  lastSampleGroup=group;
  for(const panel of document.querySelectorAll('[data-sample-panel]'))panel.hidden=panel.dataset.samplePanel!==group;
