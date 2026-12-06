@@ -795,32 +795,35 @@ function resetControl(control,value){
  control.dispatchEvent(new Event('input',{bubbles:true}));
  control.dispatchEvent(new Event('change',{bubbles:true}));
 }
-function bindDoubleReset(target,reset){
+function bindDoubleReset(target,reset,maxMovement=10){
  let start,last;
- target.addEventListener('dblclick',event=>{
-  if(event.sourceCapabilities?.firesTouchEvents)return;
-  event.preventDefault();
-  last=null;
-  reset();
- });
- target.addEventListener('pointerdown',event=>{
-  if(!event.isPrimary||event.pointerType==='mouse')return;
-  start={id:event.pointerId,x:event.clientX,y:event.clientY};
- });
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const cancel=()=>{start=null;last=null;};
+ target.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary){cancel();return;}
+  if(event.button!==0)return;
+  start={id:event.pointerId,x:event.clientX,y:event.clientY,type:event.pointerType};
+ });
+ target.addEventListener('pointermove',event=>{
+  if(start?.id===event.pointerId&&distance({x:event.clientX,y:event.clientY},start)>maxMovement)cancel();
+ });
  target.addEventListener('pointerup',event=>{
   if(start?.id!==event.pointerId)return;
-  const tap={x:event.clientX,y:event.clientY,time:event.timeStamp};
+  const tap={x:event.clientX,y:event.clientY,time:event.timeStamp,type:start.type};
   const moved=distance(tap,start);
   start=null;
-  if(moved>10){last=null;return;}
-  if(last&&tap.time-last.time<=350&&distance(tap,last)<=24){
+  if(moved>maxMovement){last=null;return;}
+  if(last&&last.type===tap.type&&tap.time-last.time<=350&&distance(tap,last)<=24){
    last=null;
    event.preventDefault();
    reset();
   }else last=tap;
  });
- target.addEventListener('pointercancel',()=>{start=null;last=null;});
+ target.addEventListener('pointercancel',cancel);
+ target.addEventListener('pointerleave',event=>{if(start?.id===event.pointerId)cancel();});
+ if(target instanceof HTMLButtonElement)target.addEventListener('click',event=>{
+  if(event.detail===0){cancel();reset();}
+ });
 }
 $('inputGainReset').onclick=()=>resetControl($('inputGain'),0);
 bindDoubleReset($('inputGainLabel'),$('inputGainReset').onclick);
@@ -891,6 +894,7 @@ function commitLevel(){
 }
 for(const k of pots){
  const range=$('pot'+k),dial=$('dial'+k);
+ const dragThreshold=4;
  const reset=()=>{
   if(range.disabled)return;
   adjustedPlayPots.delete(k);
@@ -903,13 +907,36 @@ for(const k of pots){
  };
  range.addEventListener('input',trackAdjustment);
  range.addEventListener('change',trackAdjustment);
- bindDoubleReset(dial,reset);
- $('read'+k).onclick=reset;
+ bindDoubleReset(dial,reset,dragThreshold);
+ bindDoubleReset($('read'+k),reset);
  range.addEventListener('input',()=>{drawPots();if(k==='Level')previewLevel();});
  if(k==='Level')range.addEventListener('change',commitLevel);
  else bindRenderChanges(range);
- let start=null;dial.addEventListener('pointerdown',e=>{if(range.disabled||e.button!==0)return;e.preventDefault();start={id:e.pointerId,x:e.clientX,y:e.clientY,v:+range.value};dial.setPointerCapture(e.pointerId);});dial.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;const v=Math.max(0,Math.min(100,Math.round(start.v+(start.y-e.clientY+e.clientX-start.x)*.75)));if(v!==+range.value){range.value=v;range.dispatchEvent(new Event('input',{bubbles:true}));}});const end=e=>{if(!start||e.pointerId!==start.id)return;const changed=start.v!==+range.value;start=null;if(changed)range.dispatchEvent(new Event('change',{bubbles:true}));};dial.addEventListener('pointerup',end);dial.addEventListener('pointercancel',end);dial.addEventListener('lostpointercapture',end);}
-$('viewPedal').onclick=()=>switchView('pedal');$('viewBench').onclick=()=>{if(pedalView){switchView('bench');}else showBuildPage('overview');};$('pedalLink').onchange=()=>{drawPots();markDirty();};for(const id of ['pedalToneC','pedalToneR'])$(id).oninput=()=>{drawPots();markDirty();};$('pedalApply').onclick=()=>run({keepPlayback:true});$('pedalReset').onclick=()=>{resetPots(false);$('potTone').value=toneBase();drawPots();scheduleRender();};$('pedalPlay').onclick=()=>{if(playing)pause();else play();pedalRefresh();};$('pedalStop').onclick=()=>{stopTransport();pedalRefresh();};$('pedalStomp').onclick=()=>{selectMode(mode==='dry'?'B':'dry');pedalRefresh();};$('pedalSeek').oninput=()=>{$('seek').value=$('pedalSeek').value;$('seek').dispatchEvent(new Event('input'));};$('pedalLoop').onchange=()=>{$('loop').checked=$('pedalLoop').checked;$('loop').dispatchEvent(new Event('change'));};$('pedalFile').onclick=()=>$('file').click();$('pedalDefaultSample').onclick=()=>{loadPedalSample(defaultPlaySample);};function loadPedalSample(kind){
+ let drag=null;
+ dial.addEventListener('pointerdown',event=>{
+  if(range.disabled||!event.isPrimary||event.button!==0)return;
+  event.preventDefault();
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,value:+range.value,moved:false};
+  dial.setPointerCapture(event.pointerId);
+ });
+ dial.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<=dragThreshold)return;
+  drag.moved=true;
+  const value=Math.max(0,Math.min(100,Math.round(drag.value+(dx-dy)*.75)));
+  if(value!==+range.value){range.value=value;range.dispatchEvent(new Event('input',{bubbles:true}));}
+ });
+ const end=event=>{
+  if(drag?.id!==event.pointerId)return;
+  const changed=drag.moved&&drag.value!==+range.value;
+  drag=null;
+  if(changed)range.dispatchEvent(new Event('change',{bubbles:true}));
+ };
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])dial.addEventListener(type,end);
+}
+bindDoubleReset($('pedalReset'),()=>{resetPots(false);$('potTone').value=toneBase();drawPots();scheduleRender();});
+$('viewPedal').onclick=()=>switchView('pedal');$('viewBench').onclick=()=>{if(pedalView){switchView('bench');}else showBuildPage('overview');};$('pedalLink').onchange=()=>{drawPots();markDirty();};for(const id of ['pedalToneC','pedalToneR'])$(id).oninput=()=>{drawPots();markDirty();};$('pedalApply').onclick=()=>run({keepPlayback:true});$('pedalPlay').onclick=()=>{if(playing)pause();else play();pedalRefresh();};$('pedalStop').onclick=()=>{stopTransport();pedalRefresh();};$('pedalStomp').onclick=()=>{selectMode(mode==='dry'?'B':'dry');pedalRefresh();};$('pedalSeek').oninput=()=>{$('seek').value=$('pedalSeek').value;$('seek').dispatchEvent(new Event('input'));};$('pedalLoop').onchange=()=>{$('loop').checked=$('pedalLoop').checked;$('loop').dispatchEvent(new Event('change'));};$('pedalFile').onclick=()=>$('file').click();$('pedalDefaultSample').onclick=()=>{loadPedalSample(defaultPlaySample);};function loadPedalSample(kind){
  if(busy||!sampleMenu.has(kind))return;
  $('kind').value=kind;$('kind').dispatchEvent(new Event('change'));lastSampleGroup=sampleMenu.get(kind).group;newDemo();
 }$('pedalSample').onchange=()=>{if($('pedalSample').value!=='other')loadPedalSample($('pedalSample').value);};$('pedalQuality').onchange=()=>{const v=$('pedalQuality').value;$('os').value=v;try{if($('routing').value==='multi'){bandConfigs=bandConfigs.map(b=>({...b,os:Number(v)}));}}catch{}scheduleRender();};
