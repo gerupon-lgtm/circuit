@@ -590,7 +590,8 @@ function syncDryLabel(enabled){
 function dockRefresh(){
  if(!$('dock'))return;
  if(!pedalView){$('outputStop').disabled=!playing;for(const [id,m] of [['outputDry','dry'],['outputWet','B']])$(id).setAttribute('aria-pressed',String(playing&&outputAudition&&mode===m));}
- $('dockPedal').hidden=!pedalView;$('dockBench').hidden=pedalView;
+ $('dockPedal').hidden=$('pedalApply').hidden=!pedalView;
+ $('dockBench').hidden=$('run').hidden=pedalView;
  $('stop').disabled=!input;$('play').disabled=!playing&&(!result||busy||dirty);$('run').disabled=busy||!input;
  $('pedalApply').disabled=busy||!input;$('dockSample').disabled=busy;
  for(const id of ['run','pedalApply'])$(id).classList.toggle('needs-update',dirty&&!busy);
@@ -996,7 +997,7 @@ function setupDiagram(){
  $('wahSourceLink').href=HardwareSchematic.source;
  $('diagramHardware').onclick=()=>showDiagram(true);
  $('diagramModel').onclick=()=>showDiagram(false);
- $('openBuildDiagram').onclick=$('openDiagram').onclick=()=>{
+ $('openOverviewDiagram').onclick=$('openBuildDiagram').onclick=$('openDiagram').onclick=()=>{
   doc=null;model=null;hardware=null;
   paper.replaceChildren();tabs.replaceChildren();$('partsRows').replaceChildren();
   $('partsDetails').open=false;$('diagramScope').textContent='';$('diagramSource').hidden=true;
