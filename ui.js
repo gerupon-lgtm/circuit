@@ -586,7 +586,7 @@ for(const [id,label] of Object.entries(cabinetLabels)){
   cabinetType=id;
   updateCabinetChoice();
   cabinetDialog.close();
-  if(changed){renderOverview();scheduleRender();}
+  if(changed&&cabinetEnabled){renderOverview();scheduleRender();}
  };
  cabinetChoices.set(id,button);
  $('cabinetChoices').append(button);
@@ -605,8 +605,7 @@ function setCabinetClarity(value){
  cabinetClarity=value;
  try{localStorage.setItem('circuit-cabinet-clarity',String(value));}catch{}
  updateCabinetChoice();
- renderOverview();
- scheduleRender();
+ if(cabinetEnabled){renderOverview();scheduleRender();}
 }
 updateCabinetChoice();
 $('cabinetType').onclick=()=>cabinetDialog.showModal();
@@ -620,7 +619,6 @@ $('cabinetToggle').onclick=()=>{
  cabinetEnabled=!cabinetEnabled;
  $('cabinetToggle').setAttribute('aria-pressed',String(cabinetEnabled));
  $('cabinetToggle').textContent=cabinetEnabled?'キャビ ON':'キャビ OFF';
- $('cabinetType').disabled=!cabinetEnabled;
  renderOverview();
  scheduleRender();
 };
