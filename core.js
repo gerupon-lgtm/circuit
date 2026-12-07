@@ -1,6 +1,6 @@
-/* Diode Circuit Lab v0.20.5 | independent offline DSP */
+/* Diode Circuit Lab v0.20.6 | independent offline DSP */
 (function(root){'use strict';
-const VERSION='0.20.5', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
+const VERSION='0.20.6', DEFAULTS=Object.freeze({r:4700,vf:.7,isNa:1.136707643,n:1.8,rs:.842684596,vfs:1,drive:12,os:4,topology:'passive',diode:'si',opamp:'4558',rg:4700,rf:47000,supply:4.5,supplyMode:'single',headroom:2,gbw:3,slew:1,a0db:100,preTone:'off',preR:10000,preC:47,postTone:'off',postR:10000,postC:22,cfPF:0,cgNF:0}), A25=8.617333262e-5*298.15;
 const XDRIVE=Object.freeze({highPassR:470000,highPassC:2.7,lowPassR:15000,lowPassC:4.7,fixedFeedback:68000,drivePot:500000});
 const FIG3=[[.05,.86],[.1,.93],[.2,1.04],[.4,1.25]]; // approximate visual readings, not tabulated specs
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -225,7 +225,8 @@ const CABINET_REFERENCES={
   ['hp2',108,1.589], ['peak',4016,1.159,13.99], ['lp2',9800,0.34], ['lp2',12000,0.341]
  ]},
  redbox:{label:'Red Box風',name:'Red Box style',sections:[
-  ['hp1',300], ['peak',254,0.34,20.0], ['lp2',2569,2.311], ['lp2',4816,3.343], ['peak',9215,6.791,-24.0]
+  ['hp1',300], ['peak',254,0.34,20.0], ['lp2',2569,2.311], ['lp2',4816,3.343], ['peak',9215,6.791,-24.0],
+  ['peak',2900,.72,2.9], ['peak',165,.7,2.4], ['peak',4200,.85,2.6], ['peak',6200,.72,5.5]
  ]},
  triamp:{label:'TriAmp風',name:'TriAmp Slave Out style',sections:[
   ['lp2',4319,1.565], ['lp2',5779,1.03]
@@ -256,7 +257,7 @@ function claritySections(name,cutoffs,peaks){
 const CABINET_REFERENCE_CLARITY={
  condor:claritySections('condor',{3689:4350,5075:6200},[['peak',160,.65,1.5]]),
  bulldog:claritySections('bulldog',{},[['peak',175,.7,1],['peak',2750,.8,.4]]),
- redbox:claritySections('redbox',{},[['peak',2900,.72,2.9],['peak',165,.7,2.4],['peak',4200,.85,2.6],['peak',6200,.72,5.5]]),
+ redbox:claritySections('redbox',{},[['peak',5300,.55,4.8]]),
  triamp:claritySections('triamp',{5779:6500},[['peak',160,.65,1.5],['peak',3400,.8,2]]),
  jmp1:claritySections('jmp1',{2352:3100,4943:6600},[['peak',160,.65,1.5]]),
  lxhFender:claritySections('lxhFender',{3656:6200,6139:9400},[]),

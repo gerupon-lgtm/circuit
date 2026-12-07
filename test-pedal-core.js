@@ -119,11 +119,9 @@ const cfg={...C.DEFAULTS,...C.PRESETS.od,os:1,branches:{pos:[C.part()],neg:[C.pa
  assert(curves.condor[1]<curves.bulldog[1]-6,'Condor valley near 400 Hz');
  assert(curves.condor[3]<curves.bulldog[3]-4,'Condor sharper upper slope');
  assert(curves.redbox[0]<curves.triamp[0]-6,'Red Box removes more low end');
- for(const [hz,minBoost] of [[165,1],[6200,5]]) {
-  const original=await response('redbox',hz,32000);
-  const clear=await response('redbox',hz,32000,true);
-  assert(clear-original>minBoost,`Red Box clarity boost at ${hz} Hz`);
- }
+ const redBoxChange=async hz=>(await response('redbox',hz,32000,true))-(await response('redbox',hz,32000));
+ assert(Math.abs(await redBoxChange(165))<.5,'Red Box clarity retains low-end response');
+ assert(await redBoxChange(5300)>4,'Red Box clarity gives a broad high-frequency lift');
  for(const cabinet of ['closed412','open112',...models]) {
   assert.notEqual(await response(cabinet,6200,32000),await response(cabinet,6200,32000,true),cabinet);
  }

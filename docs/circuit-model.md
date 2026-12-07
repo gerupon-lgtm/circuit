@@ -8,7 +8,7 @@ LM308の特性は試聴用近似値（1 MHz、0.3 V/µs、100 dB）です。電�
 
 参考 [RAT2実測記事](https://www.jazzcaster.com/pedal/proco-rat2-measurement-results/) ／ [LM308製品情報](https://www.analog.com/en/products/lm308.html)
 
-対象は v0.20.5 です。BUILDの抵抗や部品定数が回路の基準値になり、PLAYのツマミから試聴時の実効値を求めます。このため、同じプリセットでも、どちら向きにどのダイオードを挿したか、電源を何Vにしたかで結果が変わります。計算式・部品カタログ・プリセットの実装は [core.js](../core.js) にあります。
+対象は v0.20.6 です。BUILDの抵抗や部品定数が回路の基準値になり、PLAYのツマミから試聴時の実効値を求めます。このため、同じプリセットでも、どちら向きにどのダイオードを挿したか、電源を何Vにしたかで結果が変わります。計算式・部品カタログ・プリセットの実装は [core.js](../core.js) にあります。
 
 ## 回路プリセット
 
@@ -36,7 +36,7 @@ V/FSは、デジタル信号の振幅1を回路上の何Vとして扱うかを�
 
 両モデルとも実機との波形・聴感の一致は未確認です。
 
-「帰還クリップOD」の音色「太い非対称」は、帰還抵抗120 kΩ、正側に1N4148を2本、負側に1N60を1本使います。帰還に1 nFを並列に入れ、出力に680 nFと10 kΩの高域通過段（約23 Hz）を入れました。帰還側は強い入力時の急な波形変化を抑え、出力側は非対称クリップで生じる直流成分を除去します。 v0.20.5ではSD-1風のように強い入力で増幅が早めに頭打ちになるよう、接地側抵抗を2.2 kΩ、入力の換算値を0.35 V/FSにしています。
+「帰還クリップOD」の音色「太い非対称」は、帰還抵抗120 kΩ、正側に1N4148を2本、負側に1N60を1本使います。帰還に1 nFを並列に入れ、出力に680 nFと10 kΩの高域通過段（約23 Hz）を入れました。帰還側は強い入力時の急な波形変化を抑え、出力側は非対称クリップで生じる直流成分を除去します。 v0.20.6ではSD-1風のように強い入力で増幅が早めに頭打ちになるよう、接地側抵抗を2.2 kΩ、入力の換算値を0.35 V/FSにしています。
 
 ## 共通キャビネット
 
@@ -51,7 +51,7 @@ V/FSは、デジタル信号の振幅1を回路上の何Vとして扱うかを�
 |---|---|
 | Condor風 | Jensen P10Rから4×10を想定したCondorのカーブ。約400 Hzに谷があり、約3 kHzに山があります。[runoffgroove](https://runoffgroove.com/condor.html) |
 | Bulldog風 | Condorと同じグラフに掲載されたBulldogのカーブ。中域の谷が浅く、高域の減衰はCondorより緩やかです。[runoffgroove](https://runoffgroove.com/condor.html) |
-| Red Box風 | HexeFXに掲載のRed Boxカーブを近似。低域の絞りと高域の落ち方を使っています。Nogstudioの改造機の特性には合わせていません。[HexeFX](https://www.hexefx.com/diy/tech/cabsims)・[Nogstudio](https://nogstudio.blog.fc2.com/blog-entry-18.html) |
+| Red Box風 | HexeFX掲載のカーブを出発点に、試聴で選んだ6.2 kHz付近の+5.5 dBなどの補正を「標準」に反映。「抜け重視」は、さらに5.3 kHzを中心とした広めの+4.8 dBの補正（試聴案C）を加えます。[HexeFX](https://www.hexefx.com/diy/tech/cabsims)・[Nogstudio](https://nogstudio.blog.fc2.com/blog-entry-18.html) |
 | TriAmp風 | Hughes & Kettner TriAmpのSlave Outで、約4 kHzの山から急に落ちるカーブ。[HexeFX](https://www.hexefx.com/diy/tech/cabsims) |
 | JMP-1風 | Marshall JMP-1のキャビ出力のカーブ。[HexeFX](https://www.hexefx.com/diy/tech/cabsims)・[回路の参照先](https://stompboxschematics.com/circuits/marshall-jmp-cabsim-project-by-implex/) |
 | Fender風・Marshall風 | HexeFX掲載のLXH2による2種類のカーブ。Fender風は中域の谷、Marshall風は複数の谷を近似しています。[HexeFX](https://www.hexefx.com/diy/tech/cabsims) |
