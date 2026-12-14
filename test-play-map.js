@@ -92,7 +92,7 @@ const core = require('./core.js');
   }
   await page.setViewportSize({width:411,height:900});
   assert(!(await field('bandSelect').isVisible()));
-  assert.equal(await field('topology').inputValue(),'feedback');
+  assert.equal(await field('topology').inputValue(),'ts9');
   await field('dockSample').click();await page.locator('[data-sample-group="signal"]').click();await page.locator('[data-sample="sine"]').click();await ready();
   await field('playSupply').selectOption('5');await ready();
   assert.match(await field('playSupplyNote').innerText(),/NJM4558.*8〜36 V/);

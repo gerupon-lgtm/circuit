@@ -1,8 +1,8 @@
 (()=>{'use strict';const C=DiodeCore,$=id=>document.getElementById(id),keys=['r','vfs','drive','os','rg','rf','supply','headroom','gbw','slew','a0db','preR','preC','postR','postC','cfPF','cgNF'], selectors=['topology','diode','opamp','preset','supplyMode','preTone','postTone','tsTaper'],modes=['dry','A','B'],colors=['#aabac9','#f2ae73','#55d4c3'];let input=null,result=null,filename='demo-sine',demoKind='sine',busy=false,dirty=false,analysis=null,analysisState=null,mode='dry',ctx=null,voice=null,buffers=null,playing=false,startTime=0,startOffset=0,offset=0,raf=0,reference=null,branches={pos:[C.part()],neg:[C.part()]};
 let outputAudition=false;
 let cabinetEnabled=false;
-let cabinetType='open112',cabinetClarity=false;
-try{cabinetClarity=localStorage.getItem('circuit-cabinet-clarity')==='true';}catch{}
+let cabinetType='open112',cabinetClarity=true;
+try{cabinetClarity=localStorage.getItem('circuit-cabinet-clarity')!=='false';}catch{}
 const cabinetLabels={closed412:'密閉4×12風',open112:'開放1×12風',...Object.fromEntries(
  Object.entries(C.CABINET_REFERENCES).map(([id,{label}])=>[id,label])
 )};
@@ -714,10 +714,14 @@ const toneBase=()=>{
  const topology=$('topology').value;
  return topology==='ts9'?C.PRESETS.ts9.tsTone:dedicatedTone(topology)?50:potBase.Tone;
 };
-const defaultPlaySample='clav';
-const potDefault=k=>k==='Tone'?toneBase():potBase[k];
+const defaultPlaySample='guitar-3';
+const potDefault=k=>{
+ if(k==='Tone')return toneBase();
+ if(k==='Drive'&&$('routing').value==='single'&&$('topology').value==='ts9')return 73;
+ return potBase[k];
+};
 function pedalSettings(){return {enabled:$('pedalLink').checked,drive:+$('potDrive').value,tone:+$('potTone').value,level:+$('potLevel').value,toneC:+$('pedalToneC').value,toneR:+$('pedalToneR').value,levelCurve:$('levelCurve').value,levelPot:+$('levelPot').value,levelSeries:+$('levelSeries').value,outputBoostDb:+$('outputBoost').value};}
-function resetPots(redraw=true){adjustedPlayPots.clear();for(const [k,v] of Object.entries(potBase))$('pot'+k).value=v;if(redraw)drawPots();}
+function resetPots(){adjustedPlayPots.clear();for(const k of pots)$('pot'+k).value=potDefault(k);}
 function levelText(percent){
  const n=Number((percent/10).toFixed(3));
  return Number.isInteger(n)?n.toFixed(1):String(n);
@@ -935,7 +939,7 @@ for(const k of pots){
  };
  for(const type of ['pointerup','pointercancel','lostpointercapture'])dial.addEventListener(type,end);
 }
-bindDoubleReset($('pedalReset'),()=>{resetPots(false);$('potTone').value=toneBase();drawPots();scheduleRender();});
+bindDoubleReset($('pedalReset'),()=>{resetPots();drawPots();scheduleRender();});
 $('viewPedal').onclick=()=>switchView('pedal');$('viewBench').onclick=()=>{if(pedalView){switchView('bench');}else showBuildPage('overview');};$('pedalLink').onchange=()=>{drawPots();markDirty();};for(const id of ['pedalToneC','pedalToneR'])$(id).oninput=()=>{drawPots();markDirty();};$('pedalApply').onclick=()=>run({keepPlayback:true});$('pedalPlay').onclick=()=>{if(playing)pause();else play();pedalRefresh();};$('pedalStop').onclick=()=>{stopTransport();pedalRefresh();};$('pedalStomp').onclick=()=>{selectMode(mode==='dry'?'B':'dry');pedalRefresh();};$('pedalSeek').oninput=()=>{$('seek').value=$('pedalSeek').value;$('seek').dispatchEvent(new Event('input'));};$('pedalLoop').onchange=()=>{$('loop').checked=$('pedalLoop').checked;$('loop').dispatchEvent(new Event('change'));};$('pedalFile').onclick=()=>$('file').click();$('pedalDefaultSample').onclick=()=>{loadPedalSample(defaultPlaySample);};function loadPedalSample(kind){
  if(busy||!sampleMenu.has(kind))return;
  $('kind').value=kind;$('kind').dispatchEvent(new Event('change'));lastSampleGroup=sampleMenu.get(kind).group;newDemo();
@@ -993,10 +997,7 @@ function activateSound(family,index,bandOnly=false){
   resetOutputStage(family==='sd1');
   if(preservedPots){
    for(const k of pots)if(!preservedPots.has(k))$('pot'+k).value=potDefault(k);
-  }else{
-   resetPots(false);
-   $('potTone').value=toneBase();
-  }
+  }else resetPots();
   $('pedalToneC').value=4.7;$('pedalToneR').value=100000;
  }
  renderRouting();renderCircuit(params());
@@ -1122,7 +1123,24 @@ function closeOnOutside(dialog){
  dialog.addEventListener('pointerdown',e=>{started=outside(e);});
  dialog.addEventListener('click',e=>{if(started&&outside(e))dialog.close();started=false;});
 }
-function bootPedal(){const bench=(location.hash==='#bench'||location.hash==='#bench-all')||new URLSearchParams(location.search).get('view')==='bench';if(bench){buildPage=new URLSearchParams(location.search).get('layout')==='all'||location.hash==='#bench-all'?'all':'overview';$('pedalLink').checked=false;switchView('bench',false);drawPots();newDemo();return;}$('pedalLink').checked=true;applyValues(C.PRESETS.od);$('os').value='1';$('preset').value='od';$('kind').value=defaultPlaySample;$('demoFreq').value=165;$('demoDynamics').disabled=false;$('loop').checked=true;switchView('pedal',false);rememberSound('od',0);drawPots();newDemo().then(()=>{selectMode('B');pedalRefresh();});}
+function bootPedal(){
+ const search=new URLSearchParams(location.search);
+ const bench=location.hash==='#bench'||location.hash==='#bench-all'||search.get('view')==='bench';
+ if(bench){
+  buildPage=search.get('layout')==='all'||location.hash==='#bench-all'?'all':'overview';
+  $('pedalLink').checked=false;switchView('bench',false);drawPots();newDemo();
+  return;
+ }
+ $('pedalLink').checked=true;
+ loadEditor({...FactorySounds.create('ts9',0),os:1});
+ resetPots();
+ $('kind').value=defaultPlaySample;
+ $('demoFreq').value=165;
+ $('loop').checked=true;
+ switchView('pedal',false);
+ rememberSound('ts9',0);
+ newDemo().then(()=>{selectMode('B');pedalRefresh();});
+}
 
 window.addEventListener('pagehide',()=>{stopTransport();if(ctx)ctx.close();});setupRecordings();BuildHelp.setup();setupSoundDialog();setupDiagram();setupBuildNavigation();renderBranches();renderRouting();bootPedal();
 })();
